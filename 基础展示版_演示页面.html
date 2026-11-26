@@ -79,14 +79,16 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .detail-btn:hover{background:var(--blue-bg);border-color:var(--blue)}
 .detail-btn span{font-size:13px;margin-left:6px}
 
-/* ---------- 甘特图（按资源分行，对齐参考图） ---------- */
+/* ---------- 甘特图（T1 / T2 按班组分行，末行 E1 占用带） ---------- */
 .g-scroll{overflow-x:auto}
-.gantt{min-width:520px}
-.g-row{display:grid;grid-template-columns:46px 1fr;align-items:center}
+.gantt{min-width:560px}
+.g-row{display:grid;grid-template-columns:64px 1fr;align-items:center}
 .g-name{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
 .g-name.h{font-size:12px;font-weight:400}
 .g-track{position:relative;height:40px}
 .g-head .g-track{height:28px}
+.g-row.e1 .g-track{height:26px}
+.g-row.e1 .g-name{font-size:12px}
 .gl{position:absolute;top:0;bottom:0;width:1px;background:#f1f3f6}
 .tk{position:absolute;top:0;font-size:12.5px;color:var(--faint);
   transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -102,6 +104,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .g-bar.is-new{background:#ffedd5;border-color:#fdba74;color:#c2410c}
 .g-bar.is-late{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
 .g-bar.is-changed{border-style:dashed;border-width:2px}
+.g-bar.e1{top:6px;height:14px;border-radius:3px;font-size:11px;line-height:12px;background:#bfdbfe;border-color:#60a5fa;color:#1e40af}
 .g-note{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.7}
 .legend{font-size:12px;color:var(--sub);margin-top:8px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;
@@ -292,9 +295,16 @@ function failHtml(win){
   if(a === null || b === null) return '';
   return '<div class="g-fail" style="left:'+pct(a)+'%;width:'+widthPct(a,b)+'%"></div>';
 }
-/* 按资源分行：有专用工具的按工具（E1），没有的按班组（T1 / T2） */
-function resKey(t){ return (t.tool && t.tool !== '—') ? t.tool : (t.team || '—'); }
-function rank(k){ return k === 'E1' ? 0 : 1; }
+/* 按班组分行：T1 / T2 各一条泳道；另加一条 E1 占用带表达工具互斥 */
+function resKey(t){ return t.team || '—'; }
+function rank(k){ return k === 'T1' ? 0 : (k === 'T2' ? 1 : 2); }
+function usesE1(t){ return !!(t.tool && t.tool !== '—'); }
+function e1BarHtml(t){
+  var a = hhmm(t.start), b = hhmm(t.end);
+  if(a === null || b === null) return '';
+  return '<div class="g-bar e1" style="left:'+pct(a)+'%;width:'+widthPct(a,b)+'%" title="'+
+         esc(t.id+' '+t.name+'｜'+t.start+'–'+t.end+'｜占用 E1')+'">'+esc(t.id)+'</div>';
+}
 function barHtml(t, changed){
   var a = hhmm(t.start), b = hhmm(t.end);
   if(a === null || b === null) return '';   // 「待安排」的任务没有条形
@@ -318,7 +328,7 @@ function gantt(plan, opts){
     groups[k].push(t);
   });
   keys.sort(function(a,b){ return rank(a)-rank(b) || a.localeCompare(b); });
-  var grid = gridHtml(), fail = failHtml(opts.fail);
+  var grid = gridHtml();
   var h = '<div class="gantt"><div class="g-row g-head">'+
             '<div class="g-name h"></div>'+
             '<div class="g-track">'+axisHtml()+'</div>'+
@@ -328,18 +338,26 @@ function gantt(plan, opts){
       return (hhmm(a.start) || 0) - (hhmm(b.start) || 0);
     }).map(function(t){ return barHtml(t, opts.changed); }).join('');
     h += '<div class="g-row">'+
-           '<div class="g-name">'+esc(k)+'</div>'+
-           '<div class="g-track">'+grid+fail+bars+'</div>'+
+           '<div class="g-name">'+esc(k)+' 班组</div>'+
+           '<div class="g-track">'+grid+bars+'</div>'+
          '</div>';
   });
+  var e1Bars = plan.filter(usesE1).slice().sort(function(a,b){
+      return (hhmm(a.start) || 0) - (hhmm(b.start) || 0);
+    }).map(e1BarHtml).join('');
+  h += '<div class="g-row e1">'+
+         '<div class="g-name">E1 占用</div>'+
+         '<div class="g-track">'+grid+failHtml(opts.fail)+e1Bars+'</div>'+
+       '</div>';
   return h + '</div>';
 }
-var LEGEND = '<i style="background:#dbeafe;border-color:#93c5fd"></i>占用 E1 的任务'+
-             '<i style="background:#d1fae5;border-color:#86efac"></i>不占 E1（按班组）'+
+var LEGEND = '<i style="background:#dbeafe;border-color:#93c5fd"></i>泳道内占用 E1 的任务'+
+             '<i style="background:#d1fae5;border-color:#86efac"></i>不占 E1 的任务（可与 E1 任务并行）'+
+             '<i style="background:#bfdbfe;border-color:#60a5fa"></i>E1 占用带（互斥，同一时刻只一个）'+
              '<i style="background:#ffedd5;border-color:#fdba74"></i>新增任务'+
              '<i style="background:#fee2e2;border-color:#fca5a5"></i>超期'+
              '<i style="background:#fff;border-color:#93c5fd;border-style:dashed"></i>被改动'+
-             '<i style="background:#fee2e2;border-color:#f87171"></i>工具停用';
+             '<i style="background:#fee2e2;border-color:#f87171"></i>工具停用（只画在 E1 占用带）';
 
 /* ---------- 首屏渲染 ---------- */
 function renderButtons(){
@@ -351,7 +369,7 @@ function renderButtons(){
     b.addEventListener('click', function(){ setActive(+b.dataset.i); });
   });
   $('#baseline-sub').textContent = DATA.baseline_plan.length+' 个任务 · 从 '+DATA.start+
-                                   ' 起 · '+DATA.slot_min+' min 一格';
+                                   ' 起 · '+DATA.slot_min+' min 一格 · T1 / T2 双泳道';
   $('#gantt-baseline').innerHTML = gantt(DATA.baseline_plan, {fail:null});
 }
 
@@ -517,7 +535,7 @@ function detailedData(e){
   h += '<details><summary>字段来源对照（证明页面接的是 B 的数据）</summary><div class="inner"><div class="tw">'+
        '<table><thead><tr><th>页面位置</th><th>results.json 字段</th></tr></thead><tbody>'+
        '<tr><td>两个事件按钮</td><td><code>events[].button_label</code></td></tr>'+
-       '<tr><td>初始甘特图</td><td><code>baseline_plan</code>（按工具 / 班组分行）</td></tr>'+
+       '<tr><td>初始甘特图</td><td><code>baseline_plan</code>（按 T1 / T2 班组分行，末行 E1 占用带）</td></tr>'+
        '<tr><td>首屏推荐方案名</td><td><code>events[].recommended</code>（不按分数高低自己选）</td></tr>'+
        '<tr><td>首屏最优甘特图</td><td><code>events[].strategies[recommended].plan</code></td></tr>'+
        '<tr><td>改动任务清单</td><td><code>changed_tasks</code></td></tr>'+
@@ -534,6 +552,7 @@ function detailedData(e){
        '<div class="kv">· 页面只做<b>触发与刷新、状态记账、把数据画出来</b>；不重新排程、不算分、不判断合规、不选择方案。</div>'+
        '<div class="kv">· 三态只记「已经发生的事实」：已完成 / 正在执行 / 尚未开始，数字一字不改。</div>'+
        '<div class="kv">· 页面不显示随机种子、不显示扰动池、不生成 run_log；本版为固定数据、无随机数。</div>'+
+       '<div class="kv">· 甘特图按 <b>T1 深度检查班组 / T2 常规检查班组</b> 分行；E1 占用带单独一行表达 C1 工具互斥，工具停用时段只画在这一行。</div>'+
        '<div class="kv">· 权重为<b>教学设定</b>，非论文标准、非行业标准；不代表真实航空维修放行建议。</div>'+
        '<div class="kv">· '+esc(DATA.disclaimer)+'</div>'+
        '</div></details>';
@@ -567,7 +586,7 @@ function renderDetail(){
        breakdownBlock(e)+'</div>';
 
   h += '<div class="sect" id="sec-gantt"><h3><span class="no">4</span>全部甘特图对比</h3>'+
-       '<p class="desc">初始计划 + 三个策略，共 4 张；按工具 / 班组分行，虚线框为被改动任务</p>'+
+       '<p class="desc">初始计划 + 三个策略，共 4 张；T1 深度检查 / T2 常规检查各一条泳道，末行是 E1 占用带；虚线框为被改动任务</p>'+
        compareGantts(e)+'</div>';
 
   h += '<div class="sect"><h3><span class="no">5</span>详细数据</h3>'+
