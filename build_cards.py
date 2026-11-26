@@ -185,7 +185,7 @@ def build_req():
         '<div>文件：<code>scenario.json</code> <code>round.json</code></div>'
         '<div>随机种子、扰动池、随机数生成脚本已整体归档到 <code>archive/随机版资产/</code>。</div></div></div>'
         '<div class="role b"><div class="badge">B</div><div class="txt"><b>算、比、选 · 本轮交付</b>'
-        '<div>校验 C1–C5 → EDF 排队 → 三策略重排 → 四指标 → 加权评分 → 选推荐方案。</div>'
+        '<div>校验 C1–C5 → EDF 排队 → 三策略重排 → 四指标 → 加权评分 → 有效交付门槛 → 选推荐方案。</div>'
         '<div>文件：<code>compute_once.py</code> → <code>results.json</code> → 本卡 + <code>B结果交付卡.html</code></div>'
         '<div>离线算一次，数字全部写死。页面不调用任何 .py。</div></div></div>'
         '<div class="role c"><div class="badge">C</div><div class="txt"><b>触发与刷新、页面、状态记账 · 留给 C</b>'
@@ -250,10 +250,17 @@ def build_req():
         '<p>两个事件<b>互相独立</b>，各自给一套方案，不叠加。详细数字看'
         ' <code>B结果交付卡.html</code>。</p>'
         + "".join(ev_lines)
-        + '<div class="note warn"><b>必须如实讲的一句：</b>E1 场景里得分最高的是「坚持原计划」，'
-          '但它把紧急任务排到队尾、总延误 50 min，其实是明显变差的方案。'
+        + '<div class="note warn"><b>必须如实讲的一句：</b>E1 场景里<b>分数最高</b>的仍是'
+          '「坚持原计划」70.7 分，但它延误 50 min、把紧急任务排到队尾，其实是明显变差的方案。'
+          '本版已加<b>有效交付门槛</b>，它不再进推荐位，推荐改为「局部调整」70.0 分；'
+          '70.7 与四项指标一字未改，照实留在对比表当基线。'
           '这不是程序算错，是教学权重把「改 0 次」「恢复 0 分钟」各记满分造成的。'
           '对应导师第八节「如实报告性能变差」，不美化数字。</div>'
+        + '<div class="note"><b>门槛只判资格、不改分数：</b>'
+          + e(R["score_rule"]["有效交付门槛"]) + '<br>'
+          + e(R["score_rule"]["门槛与计分"]) + '<br>'
+          '配置写在 <code>compute_once.py</code> 的 <code>GATE</code> 常量里，'
+          '并原样输出到 <code>results.json</code> 供 C 读取；A 的 <code>scenario.json</code> 一字未动。</div>'
     )))
 
     b.append(sec("06", "文件清单 / 数据接口", (
@@ -264,7 +271,7 @@ def build_req():
             ["<code>A数据一页速览.pdf</code>", "B", "上面那张卡的 PDF 打印版，可直接发给 A"],
             ["<code>archive/随机版资产/</code>", "A 的原始资产", "<b>归档区，本版完全不用</b>；后续随机版从这里取回"],
             ["<code>compute_once.py</code>", "B", "离线算一次。<b>页面不 import</b>"],
-            ["<code>results.json</code>", "B", "<b>C 的页面唯一要读的文件</b>"],
+            ["<code>results.json</code>", "B", "<b>C 的页面唯一要读的文件</b>；含 <code>eligible_for_recommend</code> / <code>gate_reason</code> / <code>top_by_score</code>"],
             ["<code>build_cards.py</code>", "B", "构建时把结果排成两张卡片，只跑一次"],
             ["<code>基础展示版_需求卡.html</code>", "B", "本文档"],
             ["<code>B结果交付卡.html</code>", "B", "结果文档（非 Demo 页面）"],
@@ -281,6 +288,8 @@ def build_req():
         "做触发与刷新：按钮 → 页面切到对应事件的结论。",
         "做三态面板：已完成 / 正在执行 / 尚未开始（读 <code>three_state</code>）。",
         "做三策略对比表（读 <code>strategies</code>）。",
+        "对比表加一列「推荐资格 / 理由」（读 <code>eligible_for_recommend</code> / <code>gate_reason</code>）。",
+        "首屏取 <code>recommended</code>，不要自己按分数高低选；分数最高的基线方案照实保留（读 <code>top_by_score</code>）。",
         "做对比甘特图（读 <code>baseline_plan</code> 与每个策略的 <code>plan</code>）。",
         "做「详细数据」与「分数组成」的展开（读 <code>score_breakdown</code>）。",
         "做状态记账：只记已经发生的事实，不重新算计划。",
@@ -288,7 +297,7 @@ def build_req():
     ]
     b.append(sec("07", "留给 C 的任务清单（本轮一行不写）", (
         '<div class="note bad"><b>这份清单是给 C 的，不是本轮成果。</b>'
-        'B 这一轮只交数据、口径和两张静态卡片；下面 10 条由 C 后面实现。</div>'
+        'B 这一轮只交数据、口径和两张静态卡片；下面 12 条由 C 后面实现。</div>'
         '<ul>' + "".join("<li>" + x + "</li>" for x in cjobs) + '</ul>'
         + '<div class="note"><b>边界判据再放一次：</b>要「算、比、选」→ B（已写死）；'
           '只要「记下来或画出来」→ C。</div>'
@@ -296,7 +305,8 @@ def build_req():
 
     checks = [
         "双击 HTML 就能看，不联网、不装包、不报错。",
-        "两个事件各有且只有 1 个推荐方案。",
+        "两个事件各有且只有 1 个推荐方案，且都通过了有效交付门槛。",
+        "分数最高的基线方案照实保留：不删行、不判 0、四项指标与分数一字未改。",
         "全篇只有 1 套权重、1 套分数。",
         "分数能点开，看到 4 行组成（归一化分 × 权重）。",
         "详细数据在结论后面，默认不挡住结论。",
@@ -384,10 +394,13 @@ def strategy_compare(ev):
     for i, s in enumerate(ev["strategies"]):
         ok = ("<span class='pill ok'>合规</span>" if s["compliant"]
               else "<span class='pill bad'>不合规 · 一票否决</span>")
+        gate = ("<span class='pill ok'>可推荐</span>" if s["eligible_for_recommend"]
+                else "<span class='pill bad'>不推荐</span>")
         rows.append(["<b>" + e(s["name"]) + "</b>"] + metric_cells(s)
-                    + ["<b style='font-size:18px'>" + e(s["score"]) + "</b>", ok])
+                    + ["<b style='font-size:18px'>" + e(s["score"]) + "</b>", ok,
+                       gate + "<br><span class='muted'>" + e(s["gate_reason"]) + "</span>"])
     hi = tuple(i for i, s in enumerate(ev["strategies"]) if s["name"] == ev["recommended"])
-    out = table(["策略"] + MORDER + ["分数", "合规"], rows, hi_rows=hi)
+    out = table(["策略"] + MORDER + ["分数", "合规", "推荐资格 / 理由"], rows, hi_rows=hi)
     for s in ev["strategies"]:
         if not s["compliant"]:
             out += ('<div class="note bad"><b>' + e(s["name"]) + ' 被一票否决：</b>'
@@ -419,11 +432,15 @@ def build_result():
         m = pick["metrics"]
         pills = "".join("<span class='pill grey'>" + e(k) + "：" + e(m.get(k, "")) + "</span>"
                         for k in MORDER)
+        gap = ("<p class='why'><b>分数最高的另有其人：</b>"
+               + e(ev["top_by_score"])
+               + "（未过有效交付门槛，已照实保留作基线，不推荐）</p>"
+               if ev.get("top_by_score") and ev["top_by_score"] != ev["recommended"] else "")
         concl.append(
             '<div class="concl"><p class="ev">固定事件 ' + e(ev["id"]) + ' · ' + e(ev["button_label"])
             + '</p><p class="pick">推荐 → ' + e(ev["recommended"])
             + '</p><p class="score">分数 <span>' + e(pick["score"]) + '</span></p>'
-            + '<p>' + pills + '</p>'
+            + '<p>' + pills + '</p>' + gap
             + '<p class="why">' + e(ev["reason"]) + '</p></div>')
         if ev.get("teaching_note"):
             concl.append('<div class="note warn"><b>反直觉，必须如实讲：</b><br>'
@@ -442,7 +459,16 @@ def build_result():
             + '<div class="note"><b>一票否决：</b>' + e(R["score_rule"]["一票否决"]) + '<br>'
               '<b>超期：</b>' + e(R["score_rule"]["超期"]) + '<br>'
               '<b>同分偏好：</b>' + e(R["score_rule"]["同分偏好"]) + '<br>'
-              '<b>新增任务：</b>' + e(R["score_rule"]["新增任务"]) + '</div>'
+              '<b>新增任务：</b>' + e(R["score_rule"]["新增任务"]) + '<br>'
+              '<b>有效交付门槛：</b>' + e(R["score_rule"]["有效交付门槛"]) + '<br>'
+              '<b>门槛与计分：</b>' + e(R["score_rule"]["门槛与计分"]) + '</div>'
+            + '<div class="note ok"><b>推荐门槛配置（教学设定，三人拍板后可改）：</b><br>'
+              'G1：' + e(R["recommendation_gate"]["G1"]["metric"]) + ' '
+              + e(R["recommendation_gate"]["G1"]["op"]) + ' '
+              + e(R["recommendation_gate"]["G1"]["budget_min"]) + ' min（唯一主门槛）<br>'
+              'G2：' + e(R["recommendation_gate"]["G2"]["op"]) + '（可选加固）<br>'
+              '已删除：' + e(R["recommendation_gate"]["deleted_rule"]) + '<br>'
+              '用法：' + e(R["recommendation_gate"]["policy_note"]) + '</div>'
             + '<div class="note warn"><b>权重来源：</b>' + e(R["weights_source"]) + '</div>'
         ))
         + detail("初始计划（静态数据，B 不每次重算）", (
@@ -456,6 +482,9 @@ def build_result():
             + e(R["source"]["round"]) + '</code></li>'
             '<li>结果：<code>' + e(R["generated_by"]) + '</code></li>'
             '<li>模式：<code>' + e(R["mode"]) + '</code>（固定、无随机数）</li>'
+            '<li>推荐资格字段：每个策略的 <code>eligible_for_recommend</code> / '
+            '<code>gate_reason</code>；事件级 <code>recommended</code> / '
+            '<code>top_by_score</code>。C 的页面读这些字段即可，不要自己按分数选。</li>'
             '<li>约束：全按 A 的 C1–C5；工具故障时段内不得占用 E1。</li>'
             '<li>分母动态：插入 J7 的场景按 7 个任务算，工具失效场景按 6 个任务算。</li>'
             '<li>免责：' + e(R["disclaimer"]) + '</li></ul>'
@@ -470,6 +499,7 @@ def build_result():
         "B 的结果交付卡", "B 的结果", "a",
         "一套分数，写死，页面只读。",
         ["两个固定事件，各自一套三策略结果和一个推荐方案。",
+         "推荐前先过「有效交付门槛」；分数最高的基线方案照实保留，不删、不改分。",
          "结论先在最上面。详细数据在后面，点开才展开。",
          "<span class=\"muted\">数据来源：<code>results.json</code> · 无随机数 · 不联网</span>"],
         "".join(b))

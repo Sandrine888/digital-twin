@@ -13,6 +13,7 @@
     python compute_once.py                    # 写出 results.json（修订口径）
     python compute_once.py --probe            # 打印「修订口径 vs A 原口径」对比，不写文件
     python compute_once.py --keep-a-tools     # 一键还原 A 原口径（6 任务全抢 E1）重算
+    python compute_once.py --gate-off         # 关闭推荐门槛，打印旧口径对照，不写文件
 
 口径（全部写死，改口径请改这里后重跑一次）：
     EDF      = deadline 早优先，并列按 id 升序
@@ -25,6 +26,12 @@
     四指标   = 总延误 / 按期完成数 / 计划修改次数 / 恢复时间
     权重     = 30 / 25 / 25 / 20（教学设定，无文献直接依据）
     同分偏好 = 坚持原计划 > 局部调整 > 全盘重来
+
+    推荐门槛 = 合规层之后再加「有效交付门槛」，见下方 GATE 配置。
+               G1 总延误 ≤ 30 min（主门槛）；
+               G2 按期完成数不低于本场景通过合规方案的最大值（可选加固）。
+               **只丢推荐资格**：分数、四指标、合规判定全部照实保留作基线。
+    已删除   = 原「按扰动后开始时刻设的响应时限」整条不用，门槛不读取任何开始时刻。
 """
 
 import argparse
@@ -49,6 +56,30 @@ STRATEGIES = ["坚持原计划", "全盘重来", "局部调整"]
 PREF = {"坚持原计划": 0, "局部调整": 1, "全盘重来": 2}
 W = {"按期完成数": 0.30, "总延误": 0.25, "计划修改次数": 0.25, "恢复时间": 0.20}
 METRIC_ORDER = ["按期完成数", "总延误", "计划修改次数", "恢复时间"]
+
+# ---------------------------------------------------------------- 推荐门槛
+# 教学设定，三人拍板后可改。只判「有没有资格被推荐」，不改任何分数与指标。
+# 放在 B 的配置常量里、不写进算分函数；原样输出到 results.json 供 C 展示、A 复核。
+# 不并入 A 的 R1–R8 数据修订编号：这是 B 代码层的推荐规则，scenario.json 一字不动。
+GATE = {
+    "enabled": True,
+    "policy": "only_not_recommend",
+    "policy_note": ("门槛不过只丢推荐资格；分数、四项指标、合规判定全部照实保留作基线，"
+                    "不判 0、不删行、不改加权公式"),
+    "G1": {
+        "metric": "总延误", "op": "<=", "budget_min": 30, "required": True,
+        "note": ("唯一主门槛。删掉原「按扰动后开始时刻设的响应时限」后，"
+                 "它单独即可拦住不作为方案；数据取自 B 已有的四指标，零新增字段"),
+    },
+    "G2": {
+        "metric": "按期完成数", "op": ">= 本场景中通过合规的方案里的最大值",
+        "required": False, "enabled": True,
+        "note": ("可选加固。基准必须排除被一票否决的行，否则两个合法方案会被误杀；"
+                 "只输出通过 / 不通过，不参与算分，手算复现仍成立"),
+    },
+    "deleted_rule": "按扰动后开始时刻设的响应时限（已整条删除，理由见评分规则讨论稿 4.4 节）",
+    "source": "教学设定；依据评分规则讨论稿 4.1 / 4.4 / 4.5 节",
+}
 
 
 # ---------------------------------------------------------------- 时间工具
@@ -322,8 +353,53 @@ def plan_rows(plan):
             sorted(plan, key=lambda x: (x["start"], x["id"]))]
 
 
+# ---------------------------------------------------------------- 有效交付门槛
+def _minutes(text):
+    return int(str(text).split()[0])
+
+
+def _ontime(text):
+    return int(str(text).split("/")[0])
+
+
+def gate_check(rows, gate_off=False, gate_cfg=GATE):
+    """只给每行打「推荐资格」标记；不改分数、不改指标、不删行。
+
+    合规层在门槛之前：被一票否决的行既不参与推荐，也不进入 G2 的基准计算。
+    返回通过门槛的行列表，供推荐位取最高分。
+    """
+    if not gate_cfg["enabled"] or gate_off:
+        for r in rows:
+            r["eligible_for_recommend"] = bool(r["compliant"])
+            r["gate_reason"] = ("门槛已关闭，退回按分数最高推荐（对照模式）"
+                                if r["compliant"] else
+                                "合规层一票否决，不进入门槛比较：" + r["veto_reason"])
+        return [r for r in rows if r["eligible_for_recommend"]]
+
+    legal = [r for r in rows if r["compliant"]]
+    best_ontime = max((_ontime(r["metrics"]["按期完成数"]) for r in legal), default=0)
+    budget = gate_cfg["G1"]["budget_min"]
+    use_g2 = gate_cfg["G2"]["enabled"]
+
+    for r in rows:
+        if not r["compliant"]:
+            r["eligible_for_recommend"] = False
+            r["gate_reason"] = "合规层一票否决，不进入门槛比较：" + r["veto_reason"]
+            continue
+        why = []
+        if _minutes(r["metrics"]["总延误"]) > budget:
+            why.append("总延误 %s 超出 %d min 预算" %
+                       (r["metrics"]["总延误"], budget))
+        if use_g2 and _ontime(r["metrics"]["按期完成数"]) < best_ontime:
+            why.append("按期完成数 %s 低于本场景合法方案的最优值（%d 个按期）" %
+                       (r["metrics"]["按期完成数"], best_ontime))
+        r["eligible_for_recommend"] = not why
+        r["gate_reason"] = "；".join(why) if why else "通过有效交付门槛"
+    return [r for r in rows if r["eligible_for_recommend"]]
+
+
 # ---------------------------------------------------------------- 主流程
-def run(force_all_e1=False):
+def run(force_all_e1=False, gate_off=False):
     sc, rd, tasks, events, slot, start, tool_quals = load_inputs(force_all_e1)
     baseline, failed0 = schedule([copy.deepcopy(t) for t in tasks], [], 0, [], slot)
     if failed0:
@@ -340,28 +416,47 @@ def run(force_all_e1=False):
                                 required, tool_quals))
 
         compliant_rows = [r for r in rows if r["compliant"]]
-        teaching_note = ""
+        eligible_rows = gate_check(rows, gate_off=gate_off)
+
+        # 「单纯按分数最高本来会推荐谁」单独记下来，供如实报告，不被门槛抹掉
         if compliant_rows:
-            ranked = sorted(compliant_rows, key=lambda r: (-r["score"], PREF[r["name"]]))
+            top = sorted(compliant_rows, key=lambda r: (-r["score"], PREF[r["name"]]))[0]
+            top_by_score, top_score = top["name"], top["score"]
+        else:
+            top_by_score, top_score = "本轮无可行方案", 0.0
+
+        teaching_note = ""
+        if eligible_rows:
+            ranked = sorted(eligible_rows, key=lambda r: (-r["score"], PREF[r["name"]]))
             winner = ranked[0]
             recommended = winner["name"]
-            reason = "合规前提下加权得分最高（%.1f 分）。%s" % (
+            reason = "通过有效交付门槛的方案里加权得分最高（%.1f 分）。%s" % (
                 winner["score"],
                 "；".join(["%s %s" % (k, v) for k, v in winner["metrics"].items()]))
-            # 如实标注反直觉结果：不改数字、不美化，只把成因讲清楚
-            wdelay = winner["metrics"]["总延误"]
-            if recommended == "坚持原计划" and not wdelay.startswith("0 "):
-                teaching_note = (
-                    "【本轮反直觉结果，必须如实讲】得分最高的是「坚持原计划」，"
-                    "但它把紧急任务排到队尾、总延误 %s，属于明显变差的方案。"
-                    "成因不是程序算错：教学权重把「计划修改 0 次」「恢复 0 分钟」各记为满分，"
-                    "合计白拿 45 分，而「总延误」只有 25%% 权重、扣分有上限。"
-                    "这恰好暴露了权重设定的局限，也对应导师第八节「如实报告性能变差」。"
-                    % wdelay)
+            if not gate_off and top_by_score != recommended:
+                reason += ("。注意：单纯按分数最高会是「%s」（%.1f 分），"
+                           "但它未过有效交付门槛，已照实保留在对比表作基线，不进推荐位。"
+                           % (top_by_score, top_score))
+        elif compliant_rows and not gate_off:
+            recommended, reason = "本轮无方案通过门槛", (
+                "三个合规方案都没通过有效交付门槛，按导师第八节要求如实报告，不硬挑一个方案。")
         else:
             recommended, reason = "本轮无可行方案", (
                 "三种改法都触发一票否决（资质 / 工序 / 工具互斥 / 故障时段 / 漏排），"
                 "按导师第八节要求如实报告，不硬挑一个方案。")
+
+        # 如实标注反直觉结果：不改数字、不美化，只把成因与「已不推荐」讲清楚
+        if not gate_off and compliant_rows and top_by_score != recommended:
+            top_row = next(r for r in rows if r["name"] == top_by_score)
+            teaching_note = (
+                "【本轮反直觉结果，必须如实讲】分数最高的仍是「%s」（%.1f 分），"
+                "但它总延误 %s，把紧急任务排到队尾，属于明显变差的方案；"
+                "本版加了有效交付门槛后不推荐它，改推荐「%s」。"
+                "它的分数与四项指标一字未改，照实保留在对比表当基线。"
+                "成因不是程序算错：教学权重把「计划修改 0 次」「恢复 0 分钟」各记为满分，"
+                "合计白拿 45 分，而「总延误」只有 25%% 权重、扣分有上限。"
+                "这恰好暴露了权重设定的局限，也对应导师第八节「如实报告性能变差」。"
+                % (top_by_score, top_score, top_row["metrics"]["总延误"], recommended))
 
         # 同分或结果相同也如实说明，不制造虚假区分度
         sig = [(r["name"], r["score"], tuple(sorted(r["metrics"].items())))
@@ -386,8 +481,12 @@ def run(force_all_e1=False):
                 "violations": r["violations"], "veto_reason": r["veto_reason"],
                 "score": r["score"], "score_breakdown": r["score_breakdown"],
                 "changed_tasks": r["changed_tasks"], "plan": plan_rows(r["plan"]),
+                "eligible_for_recommend": r["eligible_for_recommend"],
+                "gate_reason": r["gate_reason"],
             } for r in rows],
             "recommended": recommended, "reason": reason,
+            "top_by_score": top_by_score,
+            "gate_mode": "off" if gate_off else "on",
             "teaching_note": teaching_note.strip(),
         })
 
@@ -397,6 +496,7 @@ def run(force_all_e1=False):
         "generated_by": "compute_once.py 离线算一次写死；页面只读不算",
         "source": {"scenario": "scenario.json", "round": "round.json"},
         "weights": W,
+        "recommendation_gate": GATE,
         "weights_source": ("教学设定，非论文标准、非行业标准。已查证导师指定三篇论文及外部文献，"
                            "均无可直接引用的四维权重；详见 基础展示版_需求卡.html 第 03 块。"),
         "score_rule": {
@@ -408,6 +508,11 @@ def run(force_all_e1=False):
             "超期": "超期不判违规，只在「总延误」里扣分",
             "同分偏好": "坚持原计划 > 局部调整 > 全盘重来",
             "新增任务": "新增任务不计入「计划修改次数」，本版如实说明",
+            "有效交付门槛": ("推荐前先过门槛：G1 总延误 ≤ 30 min；"
+                       "G2 按期完成数不低于本场景中通过合规方案的最大值。"
+                       "门槛不过只丢推荐资格，分数与四项指标照实保留作基线，不判 0、不删行"),
+            "门槛与计分": ("门槛只输出通过 / 不通过，不参与加权求和；"
+                       "分数仍是绝对公式，PRD 第 12 节手算复现成立"),
         },
         "metrics_definition": {
             "总延误": "各任务超出截止时刻的分钟数之和",
@@ -426,11 +531,13 @@ def brief(doc):
     for ev in doc["events"]:
         lines.append("  [%s] %s" % (ev["id"], ev["button_label"]))
         for s in ev["strategies"]:
-            lines.append("      %-6s 延误 %-7s 按期 %-5s 改 %-2d 恢复 %-7s 合规 %-3s 分数 %5.1f" % (
+            lines.append("      %-6s 延误 %-7s 按期 %-5s 改 %-2d 恢复 %-7s 合规 %-3s 分数 %5.1f 门槛 %s" % (
                 s["name"], s["metrics"]["总延误"], s["metrics"]["按期完成数"],
                 s["metrics"]["计划修改次数"], s["metrics"]["恢复时间"],
-                "是" if s["compliant"] else "否", s["score"]))
-        lines.append("      → 推荐：%s" % ev["recommended"])
+                "是" if s["compliant"] else "否", s["score"],
+                "通过" if s["eligible_for_recommend"] else "不通过"))
+        lines.append("      → 推荐：%s（单纯按分数最高原本是 %s）" %
+                     (ev["recommended"], ev["top_by_score"]))
     return "\n".join(lines)
 
 
@@ -439,9 +546,11 @@ def main():
     ap.add_argument("--probe", action="store_true", help="打印体检对比，不写文件")
     ap.add_argument("--keep-a-tools", action="store_true",
                     help="还原 A 原口径（6 任务全抢 E1）重算，供 A 复核")
+    ap.add_argument("--gate-off", action="store_true",
+                    help="关闭有效交付门槛，打印旧口径对照，不写文件")
     a = ap.parse_args()
 
-    doc = run(force_all_e1=a.keep_a_tools)
+    doc = run(force_all_e1=a.keep_a_tools, gate_off=a.gate_off)
     print("=" * 68)
     print("修订口径（J5/J6 不占 E1，slot=5 min）")
     print("=" * 68)
@@ -451,7 +560,7 @@ def main():
     print(brief(doc))
 
     if a.probe:
-        old = run(force_all_e1=True)
+        old = run(force_all_e1=True, gate_off=a.gate_off)
         print()
         print("=" * 68)
         print("A 原口径（6 个任务全抢 E1，仅作体检对比，不写入仓库）")
@@ -460,6 +569,11 @@ def main():
         for r in old["baseline_plan"]:
             print("   %s %s %s-%s %s %s" % (r["id"], r["name"], r["start"], r["end"], r["team"], r["tool"]))
         print(brief(old))
+        return
+
+    if a.gate_off:
+        print()
+        print("--gate-off 是对照模式，不写出 results.json；正式结果保持门槛开启版本。")
         return
 
     (HERE / "results.json").write_text(
