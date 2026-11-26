@@ -260,6 +260,8 @@ def build_req():
         table(["文件", "谁给", "本版怎么用"], [
             ["<code>scenario.json</code>", "A（B 最小修订）", "场景与约束；fixed_mode=true；含 R1–R7 修订日志"],
             ["<code>round.json</code>", "A（B 修订说明）", "2 个固定事件；mode=fixed；含 R5、R8 修订日志"],
+            ["<code>A数据一页速览.html</code>", "B", "A 数据的易读速览（7 块），给 A 复核、C 了解数据结构"],
+            ["<code>A数据一页速览.pdf</code>", "B", "上面那张卡的 PDF 打印版，可直接发给 A"],
             ["<code>archive/随机版资产/</code>", "A 的原始资产", "<b>归档区，本版完全不用</b>；后续随机版从这里取回"],
             ["<code>compute_once.py</code>", "B", "离线算一次。<b>页面不 import</b>"],
             ["<code>results.json</code>", "B", "<b>C 的页面唯一要读的文件</b>"],
