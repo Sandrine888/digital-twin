@@ -1,0 +1,186 @@
+{
+  "scenario_name": "Mini MRO Scheduler · 教学基础场景",
+  "version": "PRD v0.2",
+  "start": "08:00",
+  "slot_min": 10,
+  "seed": 20261118,
+  "note": "基础场景 J1-J6 固定不随机；随机的只有扰动事件。全部为教学仿真，不代表真实航空维修放行建议。",
+  "resources": {
+    "teams": [
+      {
+        "id": "T1",
+        "name": "深度检查班组",
+        "qualification": ["深度检查", "放行复核"]
+      },
+      {
+        "id": "T2",
+        "name": "常规检查班组",
+        "qualification": ["常规检查"]
+      }
+    ],
+    "tools": [
+      {
+        "id": "E1",
+        "name": "唯一检修工位",
+        "qualification": ["深度检查", "常规检查", "放行复核"]
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "J1",
+      "plane": "PL1",
+      "name": "深度结构检查",
+      "duration": 30,
+      "earliest": "08:00",
+      "deadline": "09:00",
+      "tool": "E1",
+      "qualification": "深度检查",
+      "priority": 1,
+      "predecessor": []
+    },
+    {
+      "id": "J2",
+      "plane": "PL2",
+      "name": "常规外观检查",
+      "duration": 20,
+      "earliest": "08:40",
+      "deadline": "09:20",
+      "tool": "E1",
+      "qualification": "常规检查",
+      "priority": 2,
+      "predecessor": []
+    },
+    {
+      "id": "J3",
+      "plane": "PL3",
+      "name": "常规系统检查",
+      "duration": 15,
+      "earliest": "08:40",
+      "deadline": "09:40",
+      "tool": "E1",
+      "qualification": "常规检查",
+      "priority": 3,
+      "predecessor": []
+    },
+    {
+      "id": "J4",
+      "plane": "PL4",
+      "name": "常规例行检查",
+      "duration": 10,
+      "earliest": "09:00",
+      "deadline": "10:00",
+      "tool": "E1",
+      "qualification": "常规检查",
+      "priority": 4,
+      "predecessor": []
+    },
+    {
+      "id": "J5",
+      "plane": "PL1",
+      "name": "深度结构复检",
+      "duration": 20,
+      "earliest": "08:40",
+      "deadline": "10:00",
+      "tool": "E1",
+      "qualification": "深度检查",
+      "priority": 2,
+      "predecessor": ["J1"]
+    },
+    {
+      "id": "J6",
+      "plane": "PL2",
+      "name": "适航放行复核",
+      "duration": 15,
+      "earliest": "09:00",
+      "deadline": "10:00",
+      "tool": "E1",
+      "qualification": "放行复核",
+      "priority": 3,
+      "predecessor": ["J2"]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C1",
+      "type": "resource_exclusive",
+      "target": "E1",
+      "description": "E1 是唯一工具，同一时刻只能服务一个任务，不得重叠"
+    },
+    {
+      "id": "C2",
+      "type": "qualification_required",
+      "description": "深度检查与放行复核只能由 T1 执行，常规检查只能由 T2 执行；任务的 qualification 必须落在对应班组与工具的 qualification 清单内"
+    },
+    {
+      "id": "C3",
+      "type": "precedence",
+      "description": "工序前置：J5 必须在 J1 完成后开始，J6 必须在 J2 完成后开始"
+    },
+    {
+      "id": "C4",
+      "type": "mandatory_check",
+      "target": "J6",
+      "description": "J6 适航放行复核为必需检查，任何策略都不得跳过，紧急任务也不例外"
+    },
+    {
+      "id": "C5",
+      "type": "edf_order",
+      "description": "排队顺序按 deadline 从早到晚（EDF，最早截止优先）；EDF 只决定顺序，合法性另查 C1-C4"
+    }
+  ],
+  "event_pool": [
+    {
+      "type": "insert_task",
+      "enabled": true,
+      "description": "紧急任务插入：新增一个带完整字段的任务",
+      "options": {
+        "at_min": [30, 40, 50, 60, 70, 80],
+        "duration": [15, 20, 30],
+        "qualification": ["常规检查", "深度检查"],
+        "plane": ["PL1", "PL2", "PL3", "PL4"],
+        "deadline_gap": [20, 30, 40],
+        "priority": [1, 2]
+      }
+    },
+    {
+      "type": "tool_failure",
+      "enabled": true,
+      "description": "工具临时失效：E1 停用一段时间",
+      "options": {
+        "at_min": [40, 50, 60, 70, 80],
+        "tool": ["E1"],
+        "minutes": [10, 20, 30]
+      }
+    },
+    {
+      "type": "team_absence",
+      "enabled": false,
+      "description": "班组缺席：本月不启用，仅保留定义",
+      "options": {
+        "at_min": [40, 60, 80],
+        "team": ["T1", "T2"],
+        "minutes": [20, 30]
+      }
+    },
+    {
+      "type": "duration_extension",
+      "enabled": false,
+      "description": "任务工时延长：本月不启用，仅保留定义",
+      "options": {
+        "task": ["J1", "J2", "J3", "J4", "J5", "J6"],
+        "extra": [10, 20]
+      }
+    },
+    {
+      "type": "deadline_advance",
+      "enabled": false,
+      "description": "截止时间提前：本月不启用，仅保留定义",
+      "options": {
+        "task": ["J1", "J2", "J3", "J4", "J5", "J6"],
+        "advance": [10, 20]
+      }
+    }
+  ],
+  "metrics": ["总延误", "按期完成数", "计划修改次数", "恢复时间"]
+}

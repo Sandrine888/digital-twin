@@ -392,7 +392,7 @@ def run(force_all_e1=False):
         })
 
     return {
-        "version": "基础展示版 v1（固定数据，无随机数）",
+        "version": "基础展示版 v2（固定数据，无随机数）",
         "mode": "fixed", "start": start, "slot_min": slot,
         "generated_by": "compute_once.py 离线算一次写死；页面只读不算",
         "source": {"scenario": "scenario.json", "round": "round.json"},

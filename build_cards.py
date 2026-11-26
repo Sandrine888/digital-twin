@@ -127,7 +127,7 @@ def page(title, kicker, kicker_cls, lead, hero_lines, body):
         + "".join("<p>" + x + "</p>" for x in hero_lines) + '</div>\n'
     )
     tail = (
-        '<div class="foot">基础展示版 v1 · 固定数据、无随机数、页面只读不算<br>'
+        '<div class="foot">基础展示版 v2 · 固定数据、无随机数、页面只读不算<br>'
         + e(R["disclaimer"]) + '</div>\n</div>\n</body>\n</html>\n'
     )
     return head + body + tail
@@ -163,7 +163,7 @@ def build_req():
 
     b.append(sec("01", "这一版是什么", (
         '<div class="big3">'
-        '<div class="tile blue"><div class="t">固定</div><div class="d">没有随机数。<br>不抽签、不显示 seed。</div></div>'
+        '<div class="tile blue"><div class="t">固定</div><div class="d">没有随机数。<br>不抽签、没有随机种子。</div></div>'
         '<div class="tile orange"><div class="t">只读</div><div class="d">数字离线算一次写死。<br>页面不现场求解。</div></div>'
         '<div class="tile green"><div class="t">展示</div><div class="d">只给导师看结论。<br>不做完整系统。</div></div>'
         '</div>'
@@ -173,7 +173,7 @@ def build_req():
             ["展示 2 个固定事件", "随机抽事件"],
             ["每个事件给 3 个策略的结果", "现场重新排程 / 求解器"],
             ["4 个韧性指标 + 1 套分数", "两套权重、两套分数对比"],
-            ["1 个推荐方案 + 分数展开", "显示 seed、event_pool、run_log"],
+            ["1 个推荐方案 + 分数展开", "显示随机种子、扰动池、run_log"],
             ["A 的数据口径核对与最小修订", "改动 A 的事件时间或任务参数"],
             ["B 的结果文档（本卡 + 结果卡）", "C 的完整 Demo 页面"],
         ])
@@ -182,8 +182,8 @@ def build_req():
     b.append(sec("02", "三个人各干什么", (
         '<div class="role a"><div class="badge">A</div><div class="txt"><b>出题、给数据 · 已完成</b>'
         '<div>给场景、6 个任务、班组与工具、C1–C5 约束、2 个固定事件参数。</div>'
-        '<div>文件：<code>scenario.json</code> <code>round.json</code> <code>generator.py</code></div>'
-        '<div>扰动池与随机数属于后续随机版，本版不用。</div></div></div>'
+        '<div>文件：<code>scenario.json</code> <code>round.json</code></div>'
+        '<div>随机种子、扰动池、随机数生成脚本已整体归档到 <code>archive/随机版资产/</code>。</div></div></div>'
         '<div class="role b"><div class="badge">B</div><div class="txt"><b>算、比、选 · 本轮交付</b>'
         '<div>校验 C1–C5 → EDF 排队 → 三策略重排 → 四指标 → 加权评分 → 选推荐方案。</div>'
         '<div>文件：<code>compute_once.py</code> → <code>results.json</code> → 本卡 + <code>B结果交付卡.html</code></div>'
@@ -226,12 +226,12 @@ def build_req():
         '<div class="note ok"><b>先说通过的：</b>6 个任务字段齐全；C1–C5 可判定、可写检查；'
         '两个事件参数完整（J7 的工时/截止/工具/资质齐全，E1 停用 30 min 明确）；'
         '所有 deadline 都在同一上午时间窗；工具与班组的资质清单能对上任务。</div>'
-        + '<p><b>发现 5 处需要补的地方：</b></p>'
+        + '<p><b>体检发现的问题与逐条补法（R1–R8）：</b></p>'
         + table(["编号", "字段", "原值 → 新值", "为什么改"], rows)
         + '<div class="note warn"><b>另外 2 个发现，不是 A 的错：</b><br>'
-          '① 文件里还留着 <code>seed</code> / <code>event_pool</code> / <code>generator.py</code>。'
-          '它们是后续随机版的资产，<b>不删</b>，本版只加 <code>random_enabled=false</code> 声明，'
-          '并在 <code>generator.py</code> 开头写明「本版不运行、C 不要 import」。<br>'
+          '① A 原文件里带着随机种子、扰动池和随机数生成脚本。'
+          '这些是后续随机版的资产，<b>不删</b>，但本轮已整体搬到 <code>archive/随机版资产/</code>。'
+          '主目录现在一个随机资产都不留；A 上传的原始文件在归档区完整备份，随时可取回。<br>'
           '② A 没给初始计划、三策略结果、四指标、分数、推荐方案。'
           '这些本来就是 <b>B 的活</b>，不是数据缺陷，B 已算好写进 <code>results.json</code>。</div>'
         + '<div class="note"><b>底线：</b>A 的 2 个事件（08:30 插入 J7、09:10 E1 停用 30 min）'
@@ -258,9 +258,9 @@ def build_req():
 
     b.append(sec("06", "文件清单 / 数据接口", (
         table(["文件", "谁给", "本版怎么用"], [
-            ["<code>scenario.json</code>", "A（B 最小修订）", "场景与约束；含 R1–R4 修订日志"],
-            ["<code>round.json</code>", "A（B 修订说明）", "2 个固定事件；含 R5 修订日志"],
-            ["<code>generator.py</code>", "A", "<b>本版不运行</b>，留给后续随机版"],
+            ["<code>scenario.json</code>", "A（B 最小修订）", "场景与约束；fixed_mode=true；含 R1–R7 修订日志"],
+            ["<code>round.json</code>", "A（B 修订说明）", "2 个固定事件；mode=fixed；含 R5、R8 修订日志"],
+            ["<code>archive/随机版资产/</code>", "A 的原始资产", "<b>归档区，本版完全不用</b>；后续随机版从这里取回"],
             ["<code>compute_once.py</code>", "B", "离线算一次。<b>页面不 import</b>"],
             ["<code>results.json</code>", "B", "<b>C 的页面唯一要读的文件</b>"],
             ["<code>build_cards.py</code>", "B", "构建时把结果排成两张卡片，只跑一次"],
@@ -282,7 +282,7 @@ def build_req():
         "做对比甘特图（读 <code>baseline_plan</code> 与每个策略的 <code>plan</code>）。",
         "做「详细数据」与「分数组成」的展开（读 <code>score_breakdown</code>）。",
         "做状态记账：只记已经发生的事实，不重新算计划。",
-        "页面里不显示 seed、不显示 event_pool、不生成 run_log。",
+        "页面里不显示随机种子、不显示扰动池、不生成 run_log。",
     ]
     b.append(sec("07", "留给 C 的任务清单（本轮一行不写）", (
         '<div class="note bad"><b>这份清单是给 C 的，不是本轮成果。</b>'
@@ -298,8 +298,9 @@ def build_req():
         "全篇只有 1 套权重、1 套分数。",
         "分数能点开，看到 4 行组成（归一化分 × 权重）。",
         "详细数据在结论后面，默认不挡住结论。",
-        "页面里搜不到 seed，也没有随机数。",
+        "主目录搜不到随机种子，也没有随机数。",
         "旧版算例的分数没有混进本版结果数据。",
+        "随机资产已归档，A 的原始文件在归档区完整保留。",
         "C 的完整页面还没写，任务清单已经写清楚。",
         "GitHub 仓库里文件齐全，A 能直接复核修订。",
     ]
