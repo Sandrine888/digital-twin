@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>基础展示版 · 演示页面</title>
+<style>
+:root{
+  --ink:#1f2937; --sub:#6b7280; --faint:#9ca3af; --line:#e5e7eb;
+  --bg:#f6f7f9; --soft:#f9fafb;
+  --blue:#2563eb; --blue-ink:#1d4ed8; --blue-bg:#eff6ff; --blue-line:#93c5fd;
+  --orange:#ea580c; --orange-bg:#fff7ed; --orange-line:#fed7aa;
+  --green:#16a34a; --green-bg:#f0fdf4; --green-line:#bbf7d0;
+  --red:#dc2626; --red-bg:#fef2f2; --red-line:#fecaca;
+  --amber:#b45309; --amber-bg:#fffbeb;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",Arial,sans-serif;
+  font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 18px 80px}
+
+/* ---------- 首屏大板 ---------- */
+.board{background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:26px 30px 30px;box-shadow:0 2px 12px rgba(0,0,0,.035)}
+/* 首屏按用户要求：不放大标题 / 副标题 / 分隔线 */
+.cols{display:grid;grid-template-columns:220px 1fr;gap:30px;align-items:start}
+.cols h2{font-size:17px;font-weight:800;margin:0 0 14px;line-height:1.5}
+.hd-sub{float:right;font-size:12px;font-weight:400;color:var(--faint);margin-top:5px}
+.btns{display:flex;flex-direction:column;gap:14px}
+.btn{width:100%;min-height:76px;text-align:left;appearance:none;font-family:inherit;
+  background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;color:var(--ink);
+  padding:12px 14px;font-size:15px;font-weight:700;line-height:1.55;cursor:pointer;
+  transition:.16s}
+.btn:hover{border-color:var(--blue-line);background:#fbfdff}
+.btn.on{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue-ink)}
+.btn.on:hover{background:#e6f0ff}
+.btn .no{display:inline-flex;align-items:center;justify-content:center;
+  width:19px;height:19px;border-radius:50%;border:1.5px solid currentColor;
+  font-size:11px;font-weight:800;margin-right:8px;vertical-align:2px;line-height:1}
+.reset{display:inline-block;margin-top:16px;font-size:13px;color:var(--faint);
+  text-decoration:none;cursor:pointer}
+.reset:hover{color:var(--blue)}
+.col-right h2{margin-bottom:6px}
+
+/* 居中的同页刷新提示已按用户要求删除 */
+
+/* 点按钮后刷新的结论 */
+.result{border:1.5px solid var(--orange-line);border-radius:12px;
+  background:#fffdfa;padding:18px 22px 16px;margin:24px 0 18px}
+.result-hd{display:flex;justify-content:space-between;align-items:center;gap:14px;
+  flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--orange-line)}
+.result-hd .pick{font-size:21px;font-weight:900;color:var(--orange);line-height:1.3}
+.result-hd .score{font-size:25px;font-weight:900;color:var(--orange);line-height:1}
+.result-hd .score small{font-size:14px;font-weight:700;margin-left:3px}
+.result-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:2px;
+  color:var(--sub);margin-right:10px;vertical-align:2px}
+.collapse-btn{appearance:none;font-family:inherit;cursor:pointer;
+  background:#fff;border:1px solid var(--orange-line);border-radius:8px;
+  color:#9a3412;font-size:12.5px;font-weight:700;padding:4px 10px;line-height:1.6;
+  transition:.16s;white-space:nowrap}
+.collapse-btn:hover{background:var(--orange-bg)}
+.why{font-size:13.5px;color:#7c2d12;background:var(--orange-bg);
+  border-radius:8px;padding:8px 12px;margin:0 0 14px;line-height:1.75}
+.why b{font-weight:800;margin-right:8px;color:#9a3412}
+.result.is-collapsed{margin-bottom:12px}
+.result.is-collapsed .result-hd{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.chg{font-size:13px;color:var(--sub);margin-top:10px;padding-top:10px;
+  border-top:1px solid var(--line)}
+.chg .tag{display:inline-block;background:#f3f4f6;border-radius:5px;
+  padding:1px 7px;margin:0 3px;font-weight:700;color:var(--ink)}
+
+/* 三个灰卡片已从首屏移除，其内容只在「展示详情」里 */
+.detail-btn{display:block;width:100%;appearance:none;cursor:pointer;font-family:inherit;
+  background:#fff;border:1.5px dashed #cbd5e1;border-radius:12px;color:var(--blue);
+  font-size:16px;font-weight:800;padding:14px;margin:18px 0 0;transition:.16s}
+.detail-btn:hover{background:var(--blue-bg);border-color:var(--blue)}
+.detail-btn span{font-size:13px;margin-left:6px}
+
+/* ---------- 甘特图（按资源分行，对齐参考图） ---------- */
+.g-scroll{overflow-x:auto}
+.gantt{min-width:520px}
+.g-row{display:grid;grid-template-columns:46px 1fr;align-items:center}
+.g-name{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.g-name.h{font-size:12px;font-weight:400}
+.g-track{position:relative;height:40px}
+.g-head .g-track{height:28px}
+.gl{position:absolute;top:0;bottom:0;width:1px;background:#f1f3f6}
+.tk{position:absolute;top:0;font-size:12.5px;color:var(--faint);
+  transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tk.last{transform:translateX(-100%)}
+.g-fail{position:absolute;top:0;bottom:0;background:
+  repeating-linear-gradient(45deg,#fee2e2 0 5px,#fff1f2 5px 10px);
+  opacity:.7;border-left:1px dashed #f87171;border-right:1px dashed #f87171}
+.g-bar{position:absolute;top:7px;height:26px;border-radius:5px;z-index:2;
+  background:#dbeafe;border:1px solid var(--blue-line);color:var(--blue-ink);
+  font-size:12px;font-weight:800;line-height:24px;text-align:center;
+  overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums}
+.g-bar.r-team{background:#d1fae5;border-color:#86efac;color:#047857}
+.g-bar.is-new{background:#ffedd5;border-color:#fdba74;color:#c2410c}
+.g-bar.is-late{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+.g-bar.is-changed{border-style:dashed;border-width:2px}
+.g-note{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.7}
+.legend{font-size:12px;color:var(--sub);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;
+  vertical-align:-1px;margin:0 5px 0 12px;border:1px solid}
+
+/* ---------- 详情区 ---------- */
+.sect{background:#fff;border:1px solid var(--line);border-radius:14px;
+  padding:20px 22px;margin:16px 0;box-shadow:0 2px 8px rgba(0,0,0,.025);
+  scroll-margin-top:16px}
+.sect h3{font-size:17px;font-weight:800;margin:0 0 4px;display:flex;
+  align-items:center;gap:10px}
+.sect h3 .no{display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:8px;background:var(--blue-bg);
+  color:var(--blue);font-size:13px;font-weight:900;flex:none}
+.sect .desc{font-size:13px;color:var(--sub);margin:0 0 14px}
+.sect p{margin:8px 0}
+
+.warnbox{border:1.5px solid var(--orange-line);background:var(--orange-bg);
+  border-radius:12px;padding:14px 18px;margin:16px 0 0}
+.warnbox .wt{font-size:15px;font-weight:900;color:#9a3412;margin:0 0 8px}
+.warnbox .wi{font-size:13.5px;color:#7c2d12;margin:8px 0;padding-left:12px;
+  border-left:3px solid #fdba74;line-height:1.8}
+.warnbox .wi b{color:#9a3412}
+.infobox{border:1px solid #bfdbfe;background:var(--blue-bg);
+  border-radius:10px;padding:12px 16px;font-size:13.5px;color:#1e40af;margin:10px 0}
+
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.state-col{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.state-col .sh{padding:8px 12px;font-size:13px;font-weight:800;
+  border-bottom:1px solid var(--line)}
+.state-col.s1 .sh{background:var(--green-bg);color:#15803d}
+.state-col.s2 .sh{background:var(--amber-bg);color:var(--amber)}
+.state-col.s3 .sh{background:#f3f4f6;color:var(--sub)}
+.state-col .si{padding:8px 12px;font-size:12.5px;border-bottom:1px dashed var(--line)}
+.state-col .si:last-child{border-bottom:none}
+.state-col .si b{font-weight:800;margin-right:5px}
+.state-col .si span{display:block;color:var(--sub);font-size:11.5px;line-height:1.6}
+
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;
+  vertical-align:top;white-space:nowrap}
+th{background:#f3f4f6;font-weight:800;color:var(--sub);font-size:12px}
+tr:last-child td{border-bottom:none}
+td.free{white-space:normal;min-width:200px;line-height:1.7}
+tr.rec td{background:var(--green-bg)}
+tr.veto td{background:var(--red-bg);color:#991b1b}
+tr.topscore td{background:#fffbeb}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;
+  padding:1px 9px;white-space:nowrap}
+.pill.ok{background:#dcfce7;color:#15803d}
+.pill.no{background:#fee2e2;color:#b91c1c}
+.pill.rec{background:var(--orange);color:#fff}
+.pill.top{background:#fde68a;color:#92400e}
+.pill.grey{background:#e5e7eb;color:#4b5563}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+
+details{border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#fff;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--soft);font-size:14px;
+  font-weight:800;color:var(--blue);list-style:none;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸  ";font-size:12px}
+details[open] summary::before{content:"▾  "}
+details .inner{padding:4px 16px 16px}
+details details{background:#fff}
+details details summary{background:#f3f4f6;color:var(--ink);font-size:13.5px}
+.kv{font-size:13px;margin:6px 0;line-height:1.8}
+.kv b{display:inline-block;min-width:110px;color:var(--sub);font-weight:700}
+.gset{display:grid;grid-template-columns:1fr;gap:12px}
+.gset .g{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.gset .g .gh{padding:8px 11px;font-size:12.5px;font-weight:800;background:#f3f4f6;
+  border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.gset .g .gh .sc{color:var(--orange)}
+.gset .g .gb{padding:8px 10px}
+.gset .g .meta{font-size:11.5px;color:var(--sub);margin-top:6px;line-height:1.6}
+/* 页面底部两行声明已按用户要求删除 */
+code{background:#f3f4f6;border-radius:4px;padding:1px 6px;
+  font-family:Consolas,Monaco,monospace;font-size:12px}
+
+@media(max-width:820px){
+  .wrap{padding:16px 12px 60px}
+  .board{padding:20px 18px 22px}
+  .cols{grid-template-columns:1fr;gap:22px}
+  .states{grid-template-columns:1fr}
+  .hd-sub{float:none;display:block;margin-top:2px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 首屏：左「事件按钮」/ 右「初始甘特图」并列，无大标题 ===== -->
+  <div class="board">
+    <div class="cols">
+      <div class="col-left">
+        <h2>事件</h2>
+        <div class="btns" id="btns"></div>
+        <a class="reset" id="reset" href="javascript:void(0)">↻ 重置</a>
+      </div>
+      <div class="col-right">
+        <h2>初始甘特图（EDF）<span class="hd-sub" id="baseline-sub"></span></h2>
+        <div class="g-scroll" id="gantt-baseline"></div>
+      </div>
+    </div>
+
+    <!-- 点按钮后，这里同页刷新出最优方案；三态 / 三策略 / 对比甘特图全部收进下面的「展示详情」 -->
+    <div id="result-slot"></div>
+
+    <div id="detail-entry" hidden>
+      <button class="detail-btn" id="detail-btn" type="button">展示详情 <span>▾</span></button>
+    </div>
+  </div>
+
+  <!-- ===== 详情区：往下展开、往下滑 ===== -->
+  <div id="detail" hidden></div>
+</div>
+
+<script id="mro-data" type="application/json">{"version":"基础展示版 v2（固定数据，无随机数）","mode":"fixed","start":"08:00","slot_min":5,"generated_by":"compute_once.py 离线算一次写死；页面只读不算","source":{"scenario":"scenario.json","round":"round.json"},"weights":{"按期完成数":0.3,"总延误":0.25,"计划修改次数":0.25,"恢复时间":0.2},"recommendation_gate":{"enabled":true,"policy":"only_not_recommend","policy_note":"门槛不过只丢推荐资格；分数、四项指标、合规判定全部照实保留作基线，不判 0、不删行、不改加权公式","G1":{"metric":"总延误","op":"<=","budget_min":30,"required":true,"note":"唯一主门槛。删掉原「按扰动后开始时刻设的响应时限」后，它单独即可拦住不作为方案；数据取自 B 已有的四指标，零新增字段"},"G2":{"metric":"按期完成数","op":">= 本场景中通过合规的方案里的最大值","required":false,"enabled":true,"note":"可选加固。基准必须排除被一票否决的行，否则两个合法方案会被误杀；只输出通过 / 不通过，不参与算分，手算复现仍成立"},"deleted_rule":"按扰动后开始时刻设的响应时限（已整条删除，理由见评分规则讨论稿 4.4 节）","source":"教学设定；依据评分规则讨论稿 4.1 / 4.4 / 4.5 节"},"weights_source":"教学设定，非论文标准、非行业标准。已查证导师指定三篇论文及外部文献，均无可直接引用的四维权重；详见 基础展示版_需求卡.html 第 03 块。","score_rule":{"归一化":{"按期完成数":"按期数÷总数×100","总延误":"max(0,100−延误分钟×2)","计划修改次数":"max(0,100−改动处数×10)","恢复时间":"max(0,100−恢复分钟×2)"},"加权":"各项归一化分 × 权重后求和，保留 1 位小数","一票否决":"不合规（资质/工序/工具互斥/故障时段/漏排）直接判 0 分，不参与排序","超期":"超期不判违规，只在「总延误」里扣分","同分偏好":"坚持原计划 > 局部调整 > 全盘重来","新增任务":"新增任务不计入「计划修改次数」，本版如实说明","有效交付门槛":"推荐前先过门槛：G1 总延误 ≤ 30 min；G2 按期完成数不低于本场景中通过合规方案的最大值。门槛不过只丢推荐资格，分数与四项指标照实保留作基线，不判 0、不删行","门槛与计分":"门槛只输出通过 / 不通过，不参与加权求和；分数仍是绝对公式，PRD 第 12 节手算复现成立"},"metrics_definition":{"总延误":"各任务超出截止时刻的分钟数之和","按期完成数":"按时完成的任务数 ÷ 该方案任务总数（分母动态）","计划修改次数":"起止时刻或班组/工具被改动的原有任务个数（新增任务不计）","恢复时间":"从扰动时刻到最后一个被改动任务重新可执行，按 5 min 一格向上取整；无改动为 0"},"baseline_plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J3","name":"常规系统检查","start":"09:00","end":"09:15","team":"T2","tool":"E1","deadline":"09:40","超期":0},{"id":"J6","name":"适航放行复核","start":"09:00","end":"09:15","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J4","name":"常规例行检查","start":"09:15","end":"09:25","team":"T2","tool":"E1","deadline":"10:00","超期":0}],"events":[{"id":"E1","button_label":"08:30 插入紧急任务 J7","at":"08:30","type":"insert_task","detail":"08:30 新增 J7「紧急插入任务」：15 min，需 E1，常规检查，截止 08:50，PL4","three_state":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","state":"已完成","note":"扰动前已做完，冻结不动"},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","state":"尚未开始","note":"扰动时刻之后才开工"},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","state":"尚未开始","note":"扰动时刻之后才开工"},{"id":"J3","name":"常规系统检查","start":"09:00","end":"09:15","state":"尚未开始","note":"扰动时刻之后才开工"},{"id":"J6","name":"适航放行复核","start":"09:00","end":"09:15","state":"尚未开始","note":"扰动时刻之后才开工"},{"id":"J4","name":"常规例行检查","start":"09:15","end":"09:25","state":"尚未开始","note":"扰动时刻之后才开工"},{"id":"J7","name":"紧急插入任务","start":"待安排","end":"待安排","state":"尚未开始","note":"扰动新插入，等待排入"}],"strategies":[{"name":"坚持原计划","metrics":{"总延误":"50 min","按期完成数":"6/7","计划修改次数":0,"恢复时间":"0 min"},"compliant":true,"violations":[],"veto_reason":"","score":70.7,"score_breakdown":[{"指标":"按期完成数","原始值":[6,7],"归一化公式":"按期数 ÷ 任务总数 × 100","归一化分":85.7,"权重":0.3,"加权得分":25.71},{"指标":"总延误","原始值":50,"归一化公式":"max(0, 100 − 总延误分钟 × 2)","归一化分":0,"权重":0.25,"加权得分":0.0},{"指标":"计划修改次数","原始值":0,"归一化公式":"max(0, 100 − 改动处数 × 10)","归一化分":100,"权重":0.25,"加权得分":25.0},{"指标":"恢复时间","原始值":0,"归一化公式":"max(0, 100 − 恢复分钟 × 2)","归一化分":100,"权重":0.2,"加权得分":20.0}],"changed_tasks":[],"plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J3","name":"常规系统检查","start":"09:00","end":"09:15","team":"T2","tool":"E1","deadline":"09:40","超期":0},{"id":"J6","name":"适航放行复核","start":"09:00","end":"09:15","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J4","name":"常规例行检查","start":"09:15","end":"09:25","team":"T2","tool":"E1","deadline":"10:00","超期":0},{"id":"J7","name":"紧急插入任务","start":"09:25","end":"09:40","team":"T2","tool":"E1","deadline":"08:50","超期":50}],"eligible_for_recommend":false,"gate_reason":"总延误 50 min 超出 30 min 预算；按期完成数 6/7 低于本场景合法方案的最优值（7 个按期）"},{"name":"全盘重来","metrics":{"总延误":"0 min","按期完成数":"7/7","计划修改次数":4,"恢复时间":"50 min"},"compliant":true,"violations":[],"veto_reason":"","score":70.0,"score_breakdown":[{"指标":"按期完成数","原始值":[7,7],"归一化公式":"按期数 ÷ 任务总数 × 100","归一化分":100.0,"权重":0.3,"加权得分":30.0},{"指标":"总延误","原始值":0,"归一化公式":"max(0, 100 − 总延误分钟 × 2)","归一化分":100,"权重":0.25,"加权得分":25.0},{"指标":"计划修改次数","原始值":4,"归一化公式":"max(0, 100 − 改动处数 × 10)","归一化分":60,"权重":0.25,"加权得分":15.0},{"指标":"恢复时间","原始值":50,"归一化公式":"max(0, 100 − 恢复分钟 × 2)","归一化分":0,"权重":0.2,"加权得分":0.0}],"changed_tasks":["J2","J3","J4","J6"],"plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J7","name":"紧急插入任务","start":"08:30","end":"08:45","team":"T2","tool":"E1","deadline":"08:50","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:45","end":"09:05","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J3","name":"常规系统检查","start":"09:05","end":"09:20","team":"T2","tool":"E1","deadline":"09:40","超期":0},{"id":"J6","name":"适航放行复核","start":"09:05","end":"09:20","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J4","name":"常规例行检查","start":"09:20","end":"09:30","team":"T2","tool":"E1","deadline":"10:00","超期":0}],"eligible_for_recommend":true,"gate_reason":"通过有效交付门槛"},{"name":"局部调整","metrics":{"总延误":"0 min","按期完成数":"7/7","计划修改次数":4,"恢复时间":"50 min"},"compliant":true,"violations":[],"veto_reason":"","score":70.0,"score_breakdown":[{"指标":"按期完成数","原始值":[7,7],"归一化公式":"按期数 ÷ 任务总数 × 100","归一化分":100.0,"权重":0.3,"加权得分":30.0},{"指标":"总延误","原始值":0,"归一化公式":"max(0, 100 − 总延误分钟 × 2)","归一化分":100,"权重":0.25,"加权得分":25.0},{"指标":"计划修改次数","原始值":4,"归一化公式":"max(0, 100 − 改动处数 × 10)","归一化分":60,"权重":0.25,"加权得分":15.0},{"指标":"恢复时间","原始值":50,"归一化公式":"max(0, 100 − 恢复分钟 × 2)","归一化分":0,"权重":0.2,"加权得分":0.0}],"changed_tasks":["J2","J3","J4","J6"],"plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J7","name":"紧急插入任务","start":"08:30","end":"08:45","team":"T2","tool":"E1","deadline":"08:50","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:45","end":"09:05","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J3","name":"常规系统检查","start":"09:05","end":"09:20","team":"T2","tool":"E1","deadline":"09:40","超期":0},{"id":"J6","name":"适航放行复核","start":"09:05","end":"09:20","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J4","name":"常规例行检查","start":"09:20","end":"09:30","team":"T2","tool":"E1","deadline":"10:00","超期":0}],"eligible_for_recommend":true,"gate_reason":"通过有效交付门槛"}],"recommended":"局部调整","reason":"通过有效交付门槛的方案里加权得分最高（70.0 分）。总延误 0 min；按期完成数 7/7；计划修改次数 4；恢复时间 50 min。注意：单纯按分数最高会是「坚持原计划」（70.7 分），但它未过有效交付门槛，已照实保留在对比表作基线，不进推荐位。","top_by_score":"坚持原计划","gate_mode":"on","teaching_note":"【本轮反直觉结果，必须如实讲】分数最高的仍是「坚持原计划」（70.7 分），但它总延误 50 min，把紧急任务排到队尾，属于明显变差的方案；本版加了有效交付门槛后不推荐它，改推荐「局部调整」。它的分数与四项指标一字未改，照实保留在对比表当基线。成因不是程序算错：教学权重把「计划修改 0 次」「恢复 0 分钟」各记为满分，合计白拿 45 分，而「总延误」只有 25% 权重、扣分有上限。这恰好暴露了权重设定的局限，也对应导师第八节「如实报告性能变差」。【两行结果相同不是重复计算】全盘重来、局部调整 得分与指标完全一致：本事件的扰动打在唯一工具 E1 上，波及面覆盖了全部未完成任务，因此「局部调整」能冻结的任务与「全盘重来」一样少。这是本场景的真实结论。"},{"id":"E2","button_label":"09:10 工具 E1 失效 30 min","at":"09:10","type":"tool_failure","detail":"09:10 工具 E1 停用 30 min（09:10 ~ 09:40），期间不得安排任何需要该工具的任务","three_state":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","state":"已完成","note":"扰动前已做完，冻结不动"},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","state":"已完成","note":"扰动前已做完，冻结不动"},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","state":"已完成","note":"扰动前已做完，冻结不动"},{"id":"J3","name":"常规系统检查","start":"09:00","end":"09:15","state":"正在执行","note":"被打断，只重排剩余工作量"},{"id":"J6","name":"适航放行复核","start":"09:00","end":"09:15","state":"正在执行","note":"被打断，只重排剩余工作量"},{"id":"J4","name":"常规例行检查","start":"09:15","end":"09:25","state":"尚未开始","note":"扰动时刻之后才开工"}],"strategies":[{"name":"坚持原计划","metrics":{"总延误":"0 min","按期完成数":"6/6","计划修改次数":0,"恢复时间":"0 min"},"compliant":false,"violations":["工具故障期间仍被占用：J3","工具故障期间仍被占用：J4"],"veto_reason":"一票否决：工具故障期间仍被占用：J3；工具故障期间仍被占用：J4","score":0.0,"score_breakdown":[{"指标":"按期完成数","原始值":[6,6],"归一化公式":"按期数 ÷ 任务总数 × 100","归一化分":100.0,"权重":0.3,"加权得分":30.0},{"指标":"总延误","原始值":0,"归一化公式":"max(0, 100 − 总延误分钟 × 2)","归一化分":100,"权重":0.25,"加权得分":25.0},{"指标":"计划修改次数","原始值":0,"归一化公式":"max(0, 100 − 改动处数 × 10)","归一化分":100,"权重":0.25,"加权得分":25.0},{"指标":"恢复时间","原始值":0,"归一化公式":"max(0, 100 − 恢复分钟 × 2)","归一化分":100,"权重":0.2,"加权得分":20.0}],"changed_tasks":[],"plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J3","name":"常规系统检查","start":"09:00","end":"09:15","team":"T2","tool":"E1","deadline":"09:40","超期":0},{"id":"J6","name":"适航放行复核","start":"09:00","end":"09:15","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J4","name":"常规例行检查","start":"09:15","end":"09:25","team":"T2","tool":"E1","deadline":"10:00","超期":0}],"eligible_for_recommend":false,"gate_reason":"合规层一票否决，不进入门槛比较：一票否决：工具故障期间仍被占用：J3；工具故障期间仍被占用：J4"},{"name":"全盘重来","metrics":{"总延误":"5 min","按期完成数":"5/6","计划修改次数":3,"恢复时间":"35 min"},"compliant":true,"violations":[],"veto_reason":"","score":71.0,"score_breakdown":[{"指标":"按期完成数","原始值":[5,6],"归一化公式":"按期数 ÷ 任务总数 × 100","归一化分":83.3,"权重":0.3,"加权得分":24.99},{"指标":"总延误","原始值":5,"归一化公式":"max(0, 100 − 总延误分钟 × 2)","归一化分":90,"权重":0.25,"加权得分":22.5},{"指标":"计划修改次数","原始值":3,"归一化公式":"max(0, 100 − 改动处数 × 10)","归一化分":70,"权重":0.25,"加权得分":17.5},{"指标":"恢复时间","原始值":35,"归一化公式":"max(0, 100 − 恢复分钟 × 2)","归一化分":30,"权重":0.2,"加权得分":6.0}],"changed_tasks":["J3","J4","J6"],"plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J6","name":"适航放行复核","start":"09:10","end":"09:15","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J3","name":"常规系统检查","start":"09:40","end":"09:45","team":"T2","tool":"E1","deadline":"09:40","超期":5},{"id":"J4","name":"常规例行检查","start":"09:45","end":"09:55","team":"T2","tool":"E1","deadline":"10:00","超期":0}],"eligible_for_recommend":true,"gate_reason":"通过有效交付门槛"},{"name":"局部调整","metrics":{"总延误":"5 min","按期完成数":"5/6","计划修改次数":2,"恢复时间":"35 min"},"compliant":true,"violations":[],"veto_reason":"","score":73.5,"score_breakdown":[{"指标":"按期完成数","原始值":[5,6],"归一化公式":"按期数 ÷ 任务总数 × 100","归一化分":83.3,"权重":0.3,"加权得分":24.99},{"指标":"总延误","原始值":5,"归一化公式":"max(0, 100 − 总延误分钟 × 2)","归一化分":90,"权重":0.25,"加权得分":22.5},{"指标":"计划修改次数","原始值":2,"归一化公式":"max(0, 100 − 改动处数 × 10)","归一化分":80,"权重":0.25,"加权得分":20.0},{"指标":"恢复时间","原始值":35,"归一化公式":"max(0, 100 − 恢复分钟 × 2)","归一化分":30,"权重":0.2,"加权得分":6.0}],"changed_tasks":["J3","J4"],"plan":[{"id":"J1","name":"深度结构检查","start":"08:00","end":"08:30","team":"T1","tool":"E1","deadline":"09:00","超期":0},{"id":"J2","name":"常规外观检查","start":"08:40","end":"09:00","team":"T2","tool":"E1","deadline":"09:20","超期":0},{"id":"J5","name":"深度结构复检","start":"08:40","end":"09:00","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J6","name":"适航放行复核","start":"09:00","end":"09:15","team":"T1","tool":"—","deadline":"10:00","超期":0},{"id":"J3","name":"常规系统检查","start":"09:40","end":"09:45","team":"T2","tool":"E1","deadline":"09:40","超期":5},{"id":"J4","name":"常规例行检查","start":"09:45","end":"09:55","team":"T2","tool":"E1","deadline":"10:00","超期":0}],"eligible_for_recommend":true,"gate_reason":"通过有效交付门槛"}],"recommended":"局部调整","reason":"通过有效交付门槛的方案里加权得分最高（73.5 分）。总延误 5 min；按期完成数 5/6；计划修改次数 2；恢复时间 35 min","top_by_score":"局部调整","gate_mode":"on","teaching_note":""}],"disclaimer":"全部为教学仿真；权重为教学设定；不代表真实航空维修放行建议。"}</script>
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var DATA = JSON.parse($('#mro-data').textContent);
+var active = -1, detailOpen = false, resultCollapsed = false;
+
+/* ---------- 工具：只做显示换算，不重排、不算分 ---------- */
+function hhmm(s){
+  if(typeof s !== 'string' || !/^\d{1,2}:\d{2}$/.test(s)) return null;
+  var p = s.split(':'); return (+p[0])*60 + (+p[1]);
+}
+function fmt(t){
+  return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0');
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function n(v){ return Number(v).toFixed(1); }
+/* 只取 B 给的推荐理由的第一句用于首屏；完整原文仍放在详情折叠里 */
+function firstSentence(s){
+  s = String(s == null ? '' : s);
+  var i = s.indexOf('。');
+  return i >= 0 ? s.slice(0, i + 1) : s;
+}
+
+/* 时间轴范围：由数据里最晚的时刻决定，统一到 15 分钟刻度 */
+var T0 = hhmm(DATA.start);
+var maxT = T0 + 60;
+var allPlans = [DATA.baseline_plan];
+DATA.events.forEach(function(e){ e.strategies.forEach(function(s){ allPlans.push(s.plan); }); });
+allPlans.forEach(function(plan){
+  plan.forEach(function(t){
+    [t.start, t.end, t.deadline].forEach(function(x){
+      var v = hhmm(x); if(v !== null && v > maxT) maxT = v;
+    });
+  });
+});
+var T1 = Math.ceil(maxT/15)*15;
+function pct(t){ return (t - T0)/(T1 - T0)*100; }
+function widthPct(a,b){ return (b-a)/(T1-T0)*100; }
+
+var BASE_IDS = {};
+DATA.baseline_plan.forEach(function(t){ BASE_IDS[t.id] = 1; });
+
+function axisHtml(){
+  var h = '';
+  for(var t = T0; t <= T1; t += 30){
+    h += '<span class="tk'+(t === T1 ? ' last' : '')+'" style="left:'+pct(t)+'%">'+fmt(t)+'</span>';
+  }
+  return h;
+}
+function gridHtml(){
+  var h = '';
+  for(var t = T0+15; t < T1; t += 15){
+    h += '<i class="gl" style="left:'+pct(t)+'%"></i>';
+  }
+  return h;
+}
+function failWindow(e){
+  if(e.type !== 'tool_failure') return null;
+  var m = (e.detail || '').match(/(\d{2}:\d{2})\s*[~～\-]\s*(\d{2}:\d{2})/);
+  return m ? [m[1], m[2]] : null;
+}
+function failHtml(win){
+  if(!win) return '';
+  var a = hhmm(win[0]), b = hhmm(win[1]);
+  if(a === null || b === null) return '';
+  return '<div class="g-fail" style="left:'+pct(a)+'%;width:'+widthPct(a,b)+'%"></div>';
+}
+/* 按资源分行：有专用工具的按工具（E1），没有的按班组（T1 / T2） */
+function resKey(t){ return (t.tool && t.tool !== '—') ? t.tool : (t.team || '—'); }
+function rank(k){ return k === 'E1' ? 0 : 1; }
+function barHtml(t, changed){
+  var a = hhmm(t.start), b = hhmm(t.end);
+  if(a === null || b === null) return '';   // 「待安排」的任务没有条形
+  var cls = 'g-bar';
+  if(!(t.tool && t.tool !== '—')) cls += ' r-team';
+  if(!BASE_IDS[t.id]) cls += ' is-new';
+  if(Number(t.超期) > 0) cls += ' is-late';
+  if(changed && changed.indexOf(t.id) >= 0) cls += ' is-changed';
+  var tool = (t.tool === '—' || !t.tool) ? '无专用工具' : t.tool;
+  var tip = t.id+' '+t.name+'｜'+t.start+'–'+t.end+'｜班组 '+t.team+'｜工具 '+tool+
+            '｜截止 '+t.deadline+(Number(t.超期)>0 ? '｜超期 '+t.超期+' min' : '');
+  return '<div class="'+cls+'" style="left:'+pct(a)+'%;width:'+widthPct(a,b)+'%" title="'+
+         esc(tip)+'">'+esc(t.id)+'</div>';
+}
+function gantt(plan, opts){
+  opts = opts || {};
+  var groups = {}, keys = [];
+  plan.forEach(function(t){
+    var k = resKey(t);
+    if(!groups[k]){ groups[k] = []; keys.push(k); }
+    groups[k].push(t);
+  });
+  keys.sort(function(a,b){ return rank(a)-rank(b) || a.localeCompare(b); });
+  var grid = gridHtml(), fail = failHtml(opts.fail);
+  var h = '<div class="gantt"><div class="g-row g-head">'+
+            '<div class="g-name h"></div>'+
+            '<div class="g-track">'+axisHtml()+'</div>'+
+          '</div>';
+  keys.forEach(function(k){
+    var bars = groups[k].slice().sort(function(a,b){
+      return (hhmm(a.start) || 0) - (hhmm(b.start) || 0);
+    }).map(function(t){ return barHtml(t, opts.changed); }).join('');
+    h += '<div class="g-row">'+
+           '<div class="g-name">'+esc(k)+'</div>'+
+           '<div class="g-track">'+grid+fail+bars+'</div>'+
+         '</div>';
+  });
+  return h + '</div>';
+}
+var LEGEND = '<i style="background:#dbeafe;border-color:#93c5fd"></i>占用 E1 的任务'+
+             '<i style="background:#d1fae5;border-color:#86efac"></i>不占 E1（按班组）'+
+             '<i style="background:#ffedd5;border-color:#fdba74"></i>新增任务'+
+             '<i style="background:#fee2e2;border-color:#fca5a5"></i>超期'+
+             '<i style="background:#fff;border-color:#93c5fd;border-style:dashed"></i>被改动'+
+             '<i style="background:#fee2e2;border-color:#f87171"></i>工具停用';
+
+/* ---------- 首屏渲染 ---------- */
+function renderButtons(){
+  $('#btns').innerHTML = DATA.events.map(function(e,i){
+    return '<button type="button" class="btn" data-i="'+i+'">'+
+           '<span class="no">'+(i+1)+'</span>'+esc(e.button_label)+'</button>';
+  }).join('');
+  Array.prototype.forEach.call($('#btns').children, function(b){
+    b.addEventListener('click', function(){ setActive(+b.dataset.i); });
+  });
+  $('#baseline-sub').textContent = DATA.baseline_plan.length+' 个任务 · 从 '+DATA.start+
+                                   ' 起 · '+DATA.slot_min+' min 一格';
+  $('#gantt-baseline').innerHTML = gantt(DATA.baseline_plan, {fail:null});
+}
+
+function strategyByName(e, name){
+  for(var i=0;i<e.strategies.length;i++){ if(e.strategies[i].name === name) return e.strategies[i]; }
+  return e.strategies[0];
+}
+function changedTags(s){
+  if(!s.changed_tasks || !s.changed_tasks.length) return '无（原有任务全部冻结）';
+  return s.changed_tasks.map(function(x){ return '<span class="tag">'+esc(x)+'</span>'; }).join('');
+}
+function renderResult(){
+  if(active < 0){ $('#result-slot').innerHTML = ''; return; }
+  var e = DATA.events[active];
+  var s = strategyByName(e, e.recommended);   // 取 B 给的 recommended，不按分数高低自己选
+  var h = '<div class="result'+(resultCollapsed ? ' is-collapsed' : '')+'">'+
+            '<div class="result-hd">'+
+              '<div><span class="eyebrow">最优方案</span><span class="pick">'+esc(e.recommended)+'</span></div>'+
+              '<div class="result-right">'+
+                '<div class="score">'+n(s.score)+'<small>分</small></div>'+
+                '<button type="button" class="collapse-btn" id="collapse-btn">'+
+                  (resultCollapsed ? '展开 ▾' : '收起 ▴')+'</button>'+
+              '</div>'+
+            '</div>'+
+            '<div class="result-body"'+(resultCollapsed ? ' hidden' : '')+'>'+
+              '<div class="why"><b>推荐理由</b>'+esc(firstSentence(e.reason))+'</div>'+
+              '<div class="g-scroll">'+gantt(s.plan, {fail:failWindow(e), changed:s.changed_tasks})+'</div>'+
+              '<div class="chg">改动任务：<b>'+changedTags(s)+'</b></div>'+
+            '</div>'+
+          '</div>';
+  $('#result-slot').innerHTML = h;
+  $('#collapse-btn').addEventListener('click', toggleCollapse);
+}
+function toggleCollapse(){
+  if(active < 0) return;
+  resultCollapsed = !resultCollapsed;
+  renderResult();
+}
+
+/* ---------- 详情区 ---------- */
+function statePanel(e){
+  var groups = {'已完成':[], '正在执行':[], '尚未开始':[]};
+  e.three_state.forEach(function(t){ (groups[t.state] || (groups[t.state]=[])).push(t); });
+  var cls = {'已完成':'s1','正在执行':'s2','尚未开始':'s3'};
+  var h = '<div class="states">';
+  ['已完成','正在执行','尚未开始'].forEach(function(k){
+    h += '<div class="state-col '+cls[k]+'"><div class="sh">'+k+' · '+groups[k].length+'</div>';
+    groups[k].forEach(function(t){
+      h += '<div class="si"><b>'+esc(t.id)+'</b>'+esc(t.name)+
+           '<span>'+esc(t.start)+'–'+esc(t.end)+'　'+esc(t.note)+'</span></div>';
+    });
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function metricsRow(s, e){
+  var m = s.metrics;
+  var eligible = !!s.eligible_for_recommend;
+  var isRec = s.name === e.recommended;
+  var isTop = s.name === e.top_by_score;
+  var cls = isRec ? 'rec' : (!s.compliant ? 'veto' : (isTop ? 'topscore' : ''));
+  var badge = isRec ? '<span class="pill rec">推荐</span> ' : '';
+  if(isTop) badge += '<span class="pill top">分数最高</span> ';
+  if(!s.compliant) badge += '<span class="pill no">一票否决</span> ';
+  badge += eligible ? '<span class="pill ok">过门槛</span>' : '<span class="pill no">未过门槛</span>';
+  var reason = esc(s.gate_reason || '');
+  if(!s.compliant && s.veto_reason) reason = esc(s.veto_reason) + '<br>' + reason;
+  return '<tr class="'+cls+'">'+
+    '<td><b>'+esc(s.name)+'</b><br>'+badge+'</td>'+
+    '<td class="num">'+esc(m['按期完成数'])+'</td>'+
+    '<td class="num">'+esc(m['总延误'])+'</td>'+
+    '<td class="num">'+esc(m['计划修改次数'])+'</td>'+
+    '<td class="num">'+esc(m['恢复时间'])+'</td>'+
+    '<td class="num">'+n(s.score)+'</td>'+
+    '<td class="free">'+reason+'</td>'+
+  '</tr>';
+}
+function compareTable(e){
+  var h = '<div class="tw"><table><thead><tr>'+
+    '<th>策略</th><th>按期完成数</th><th>总延误</th><th>计划修改次数</th>'+
+    '<th>恢复时间</th><th>分数</th><th>推荐资格 / 理由</th>'+
+    '</tr></thead><tbody>';
+  e.strategies.forEach(function(s){ h += metricsRow(s, e); });
+  h += '</tbody></table></div>';
+  if(e.top_by_score !== e.recommended){
+    h += '<div class="infobox">本事件分数最高的是「'+esc(e.top_by_score)+'」，但推荐位取 '+
+         '<code>recommended</code> = 「'+esc(e.recommended)+'」。分数最高的方案<b>不删行、不判 0</b>，'+
+         '四项指标与分数照实保留在表里作基线。</div>';
+  }
+  return h;
+}
+function breakdownBlock(e){
+  var h = '';
+  e.strategies.forEach(function(s){
+    h += '<details><summary>'+esc(s.name)+' · '+n(s.score)+' 分　（点开看 4 行组成）</summary><div class="inner">'+
+         '<div class="tw"><table><thead><tr><th>指标</th><th>原始值</th><th>归一化公式</th>'+
+         '<th>归一化分</th><th>权重</th><th>加权得分</th></tr></thead><tbody>';
+    s.score_breakdown.forEach(function(b){
+      var raw = Array.isArray(b['原始值']) ? b['原始值'].join(' / ') : b['原始值'];
+      h += '<tr><td>'+esc(b['指标'])+'</td><td class="num">'+esc(raw)+'</td>'+
+           '<td>'+esc(b['归一化公式'])+'</td><td class="num">'+n(b['归一化分'])+'</td>'+
+           '<td class="num">'+Math.round(b['权重']*100)+'%</td>'+
+           '<td class="num">'+b['加权得分'].toFixed(2)+'</td></tr>';
+    });
+    h += '<tr><td colspan="5"><b>合计（读 <code>score</code> 字段，页面不重新求和）</b></td>'+
+         '<td class="num"><b>'+n(s.score)+'</b></td></tr>';
+    h += '</tbody></table></div>';
+    if(!s.compliant && s.veto_reason){
+      h += '<div class="kv"><b>合规判定</b>'+esc(s.veto_reason)+'　→　总分按规则判 0，不参与排序。</div>';
+    }
+    h += '</div></details>';
+  });
+  return h;
+}
+function compareGantts(e){
+  var win = failWindow(e);
+  var items = [{name:'初始计划', plan:DATA.baseline_plan, score:null, changed:[], fail:null}]
+    .concat(e.strategies.map(function(s){
+      return {name:s.name, plan:s.plan, score:s.score, changed:s.changed_tasks, fail:win};
+    }));
+  var h = '<div class="gset">';
+  items.forEach(function(it){
+    h += '<div class="g"><div class="gh"><span>'+esc(it.name)+'</span>'+
+         '<span class="sc">'+(it.score === null ? '基线' : n(it.score)+' 分')+'</span></div>'+
+         '<div class="gb"><div class="g-scroll" style="min-width:0">'+
+         gantt(it.plan, {fail:it.fail, changed:it.changed})+'</div>'+
+         '<div class="meta">改动任务：'+(it.changed && it.changed.length ? esc(it.changed.join('、')) : '无')+'</div>'+
+         '</div></div>';
+  });
+  return h + '</div><div class="legend">'+LEGEND+'</div>';
+}
+function detailedData(e){
+  var w = DATA.weights, md = DATA.metrics_definition, sr = DATA.score_rule, g = DATA.recommendation_gate;
+  var h = '';
+  /* 首屏只放一句推荐理由，完整原文收在这里，默认折叠 */
+  h += '<details><summary>本事件完整推荐理由（results.json 原文）</summary><div class="inner">'+
+       '<div class="kv">'+esc(e.reason || '')+'</div></div></details>';
+  h += '<details><summary>计分口径与权重（全篇只有这一套）</summary><div class="inner">';
+  h += '<div class="tw"><table><thead><tr><th>指标</th><th>权重</th><th>定义</th><th>归一化</th></tr></thead><tbody>';
+  Object.keys(w).forEach(function(k){
+    h += '<tr><td><b>'+esc(k)+'</b></td><td class="num">'+Math.round(w[k]*100)+'%</td>'+
+         '<td class="free">'+esc(md[k] || '—')+'</td><td>'+esc(sr['归一化'][k] || '—')+'</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '<div class="kv"><b>加权</b>'+esc(sr['加权'])+'</div>';
+  h += '<div class="kv"><b>一票否决</b>'+esc(sr['一票否决'])+'</div>';
+  h += '<div class="kv"><b>超期</b>'+esc(sr['超期'])+'</div>';
+  h += '<div class="kv"><b>同分偏好</b>'+esc(sr['同分偏好'])+'</div>';
+  h += '<div class="kv"><b>新增任务</b>'+esc(sr['新增任务'])+'</div>';
+  h += '<div class="kv"><b>权重出处</b>'+esc(DATA.weights_source)+'</div>';
+  h += '</div></details>';
+
+  h += '<details><summary>有效交付门槛（只判资格，不改分数）</summary><div class="inner">';
+  h += '<div class="kv"><b>策略</b>'+esc(g.policy)+'　'+esc(g.policy_note)+'</div>';
+  h += '<div class="kv"><b>G1（主门槛）</b>'+esc(g.G1.metric)+' '+esc(g.G1.op)+' '+
+       g.G1.budget_min+' min　·　'+esc(g.G1.note)+'</div>';
+  h += '<div class="kv"><b>G2（可选加固）</b>'+esc(g.G2.metric)+' '+esc(g.G2.op)+'　·　'+esc(g.G2.note)+'</div>';
+  h += '<div class="kv"><b>已删除的规则</b>'+esc(g.deleted_rule)+'</div>';
+  h += '<div class="kv"><b>门槛与计分</b>'+esc(sr['门槛与计分'])+'</div>';
+  h += '<div class="kv"><b>出处</b>'+esc(g.source)+'</div>';
+  h += '</div></details>';
+
+  h += '<details><summary>字段来源对照（证明页面接的是 B 的数据）</summary><div class="inner"><div class="tw">'+
+       '<table><thead><tr><th>页面位置</th><th>results.json 字段</th></tr></thead><tbody>'+
+       '<tr><td>两个事件按钮</td><td><code>events[].button_label</code></td></tr>'+
+       '<tr><td>初始甘特图</td><td><code>baseline_plan</code>（按工具 / 班组分行）</td></tr>'+
+       '<tr><td>首屏推荐方案名</td><td><code>events[].recommended</code>（不按分数高低自己选）</td></tr>'+
+       '<tr><td>首屏最优甘特图</td><td><code>events[].strategies[recommended].plan</code></td></tr>'+
+       '<tr><td>改动任务清单</td><td><code>changed_tasks</code></td></tr>'+
+       '<tr><td>三态面板</td><td><code>events[].three_state</code></td></tr>'+
+       '<tr><td>三策略对比表</td><td><code>events[].strategies[]</code>（metrics / score）</td></tr>'+
+       '<tr><td>推荐资格与理由</td><td><code>eligible_for_recommend</code> / <code>gate_reason</code></td></tr>'+
+       '<tr><td>分数最高基线提示</td><td><code>events[].top_by_score</code></td></tr>'+
+       '<tr><td>分数组成 4 行</td><td><code>score_breakdown</code></td></tr>'+
+       '<tr><td>对比甘特图</td><td><code>baseline_plan</code> + 各策略的 <code>plan</code></td></tr>'+
+       '<tr><td>权重 / 口径 / 门槛</td><td><code>weights</code> / <code>score_rule</code> / <code>metrics_definition</code> / <code>recommendation_gate</code></td></tr>'+
+       '</tbody></table></div></div></details>';
+
+  h += '<details><summary>边界与声明</summary><div class="inner">'+
+       '<div class="kv">· 页面只做<b>触发与刷新、状态记账、把数据画出来</b>；不重新排程、不算分、不判断合规、不选择方案。</div>'+
+       '<div class="kv">· 三态只记「已经发生的事实」：已完成 / 正在执行 / 尚未开始，数字一字不改。</div>'+
+       '<div class="kv">· 页面不显示随机种子、不显示扰动池、不生成 run_log；本版为固定数据、无随机数。</div>'+
+       '<div class="kv">· 权重为<b>教学设定</b>，非论文标准、非行业标准；不代表真实航空维修放行建议。</div>'+
+       '<div class="kv">· '+esc(DATA.disclaimer)+'</div>'+
+       '</div></details>';
+  return h;
+}
+function teachingBlock(e){
+  if(!e.teaching_note) return '';
+  var parts = e.teaching_note.split(/(?=【)/).filter(function(x){ return x.trim(); });
+  var h = '<div class="warnbox"><div class="wt">本轮反直觉结果 · 必须如实讲</div>';
+  parts.forEach(function(p){
+    var m = p.match(/^【([^】]+)】([\s\S]*)$/);
+    h += '<div class="wi">'+(m ? '<b>'+esc(m[1])+'</b>　'+esc(m[2].trim()) : esc(p.trim()))+'</div>';
+  });
+  return h + '</div>';
+}
+function renderDetail(){
+  if(active < 0){ $('#detail').innerHTML = ''; return; }
+  var e = DATA.events[active];
+  var h = teachingBlock(e);
+
+  h += '<div class="sect" id="sec-state"><h3><span class="no">1</span>三态面板</h3>'+
+       '<p class="desc">扰动时刻 '+esc(e.at)+' 的任务状态 · 读 <code>three_state</code></p>'+
+       statePanel(e)+'</div>';
+
+  h += '<div class="sect" id="sec-compare"><h3><span class="no">2</span>三策略对比表</h3>'+
+       '<p class="desc">分数与四项指标照实保留，含「推荐资格 / 理由」列</p>'+
+       compareTable(e)+'</div>';
+
+  h += '<div class="sect"><h3><span class="no">3</span>分数组成</h3>'+
+       '<p class="desc">点开任一策略，看 4 行组成（归一化分 × 权重）</p>'+
+       breakdownBlock(e)+'</div>';
+
+  h += '<div class="sect" id="sec-gantt"><h3><span class="no">4</span>全部甘特图对比</h3>'+
+       '<p class="desc">初始计划 + 三个策略，共 4 张；按工具 / 班组分行，虚线框为被改动任务</p>'+
+       compareGantts(e)+'</div>';
+
+  h += '<div class="sect"><h3><span class="no">5</span>详细数据</h3>'+
+       '<p class="desc">默认收起，不挡住上面的结论</p>'+detailedData(e)+'</div>';
+
+  $('#detail').innerHTML = h;
+}
+
+/* ---------- 交互 ---------- */
+function syncDetailBtn(){
+  $('#detail-btn').innerHTML = (detailOpen ? '收起详情' : '展示详情') +
+                               ' <span>'+(detailOpen ? '▴' : '▾')+'</span>';
+}
+function setActive(i){
+  if(i === active){ renderResult(); if(detailOpen) renderDetail(); return; }
+  active = i;
+  resultCollapsed = false;      // 换事件时结论默认展开
+  Array.prototype.forEach.call($('#btns').children, function(b){
+    b.classList.toggle('on', +b.dataset.i === i);
+  });
+  renderResult();
+  $('#detail-entry').hidden = false;
+  if(detailOpen){ renderDetail(); }
+  else { $('#detail').hidden = true; }
+  syncDetailBtn();
+}
+function toggleDetail(){
+  detailOpen = !detailOpen;
+  if(detailOpen) renderDetail();
+  $('#detail').hidden = !detailOpen;
+  syncDetailBtn();
+  if(detailOpen) scrollTo_($('#detail'));
+}
+function scrollTo_(el){
+  if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function resetAll(){
+  active = -1; detailOpen = false; resultCollapsed = false;
+  renderButtons();
+  $('#result-slot').innerHTML = '';
+  $('#detail').innerHTML = '';
+  $('#detail').hidden = true;
+  $('#detail-entry').hidden = true;
+  syncDetailBtn();
+}
+
+renderButtons();
+$('#detail').hidden = true;          // 初始态：结论已在首屏，详情默认不挡住结论
+$('#detail-entry').hidden = true;
+$('#detail-btn').addEventListener('click', toggleDetail);
+$('#reset').addEventListener('click', resetAll);
+})();
+</script>
+</body>
+</html>
