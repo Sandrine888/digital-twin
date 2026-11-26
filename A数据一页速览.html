@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A 上传数据 · 一页速览 · 基础展示版 v2</title>
+<style>
+  :root{
+    --base:17px;
+    --ink:#1f2328;
+    --muted:#5b6068;
+    --bg:#faf9f6;
+    --card:#ffffff;
+    --line:#e2ded4;
+    --a:#0F6E56; --a-bg:#E1F5EE; --a-line:#9FE1CB;
+    --b:#854F0B; --b-bg:#FAEEDA;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; padding:0 20px 80px;
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:var(--base); line-height:1.95; letter-spacing:.02em;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  .toolbar{
+    position:sticky; top:0; z-index:20;
+    background:var(--bg); border-bottom:1px solid var(--line);
+    padding:12px 0; margin-bottom:26px;
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  button{
+    font-family:inherit; font-size:15px; line-height:1.4;
+    padding:9px 16px; border-radius:10px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  button:hover{border-color:var(--muted)}
+  button.on{background:var(--a); color:#fff; border-color:var(--a)}
+  .tb-note{font-size:14px;color:var(--muted);margin-left:auto}
+  header{padding:14px 0 24px; border-bottom:2px solid var(--ink)}
+  h1{font-size:29px;font-weight:500;margin:0 0 10px;line-height:1.4}
+  .sub{font-size:16px;color:var(--muted);margin:0}
+  .lede{
+    font-size:22px; line-height:1.8; font-weight:500;
+    background:var(--a-bg); border:1px solid var(--a-line);
+    border-left:6px solid var(--a);
+    border-radius:14px; padding:20px 26px; margin:26px 0 30px;
+  }
+  section.card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:24px 28px; margin:0 0 24px; break-inside:avoid;
+  }
+  h2{
+    font-size:22px; font-weight:500; line-height:1.5;
+    margin:0 0 16px; display:flex; align-items:center; gap:14px;
+  }
+  .num{
+    flex:none; width:46px; height:46px; border-radius:12px;
+    background:var(--a-bg); color:var(--a);
+    display:flex; align-items:center; justify-content:center; font-size:19px;
+  }
+  .intro{font-size:16px;color:var(--muted);margin:0 0 14px;line-height:1.7}
+  .line{margin:0 0 8px; padding-left:20px; position:relative}
+  .line::before{
+    content:""; position:absolute; left:2px; top:.82em;
+    width:7px; height:7px; border-radius:50%; background:var(--a);
+  }
+  .line.plain{padding-left:0}
+  .line.plain::before{display:none}
+  b{font-weight:500}
+  .key{
+    background:var(--a-bg); border-radius:10px;
+    padding:14px 18px; margin:16px 0 0; font-size:18px; line-height:1.8;
+  }
+  .warn{background:#FCEBEB;border:1px solid #F09595;border-radius:12px;padding:14px 18px;margin-top:16px;font-size:16px;line-height:1.8}
+  .note{background:var(--b-bg);border-radius:10px;padding:12px 16px;margin-top:14px;font-size:16px;line-height:1.8;color:var(--b)}
+  code{font-family:Consolas,"Courier New",monospace;font-size:15px;background:#f1efe8;padding:3px 7px;border-radius:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+  .box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fcfbf8}
+  .box .h{font-size:18px;font-weight:500;margin:0 0 4px}
+  .box .s{font-size:15px;color:var(--muted);line-height:1.8;margin:0}
+  .tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:6px;background:var(--b-bg);color:var(--b);vertical-align:2px;margin-left:6px}
+  .row{display:grid;grid-template-columns:64px 1fr;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.8}
+  .row:last-child{border-bottom:none}
+  .row .id{font-weight:500;color:var(--a)}
+  footer{color:var(--muted);font-size:15px;text-align:center;padding:24px 0 0;border-top:1px solid var(--line)}
+  body.focus section.card .body{display:none}
+  body.focus section.card.open .body{display:block}
+  body.focus section.card h2{cursor:pointer;margin-bottom:0}
+  body.focus section.card.open h2{margin-bottom:16px}
+  @media (max-width:720px){
+    .grid2,.grid3{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr;gap:2px}
+    h1{font-size:25px}
+  }
+  @page{size:A4;margin:12mm}
+  @media print{
+    html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{background:#fff;font-size:13pt;padding:0}
+    .toolbar{display:none}
+    section.card,.box,.row{break-inside:avoid}
+    section.card{box-shadow:none;border:1px solid #ccc;margin-bottom:14px;padding:16px 20px}
+    body.focus section.card .body{display:block !important}
+    .lede{font-size:15pt}
+    h1{font-size:22pt} h2{font-size:15pt}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="toolbar">
+  <button id="minus">A− 缩小</button>
+  <button id="plus">A+ 放大</button>
+  <button id="focus">一次只看一块</button>
+  <button id="print">打印 / 存 PDF</button>
+  <span class="tb-note">默认大字、一句一行</span>
+</div>
+
+<header>
+  <h1>A 上传数据 · 一页速览</h1>
+  <p class="sub">基础展示版 v2 · 2026-11-26 · 给 A 复核、C 读页面用<br>来源：scenario.json / round.json · 主目录无任何随机资产</p>
+</header>
+
+<div class="lede">
+  <div><b>4 架飞机</b> · 6 个任务 · 5 条约束 · 2 个固定事件</div>
+  <div>数据全按 A 给的来，B 做了 R1–R8 共 8 处最小修订（含随机资产归档）。</div>
+</div>
+
+<section class="card" id="s1">
+  <h2><span class="num">01</span>场景基本参数</h2>
+  <div class="body">
+    <p class="line"><b>起点：</b>08:00。<b>1 格 = 5 min。</b></p>
+    <p class="line"><b>规模：</b>4 架飞机、2 个班组 T1 / T2、唯一工具 E1、6 个任务 J1 到 J6。</p>
+    <p class="line"><b>班组资质：</b>T1 有深度检查 / 放行复核；T2 只有常规检查。</p>
+    <p class="line"><b>排队规则：</b>EDF，按截止时间从早到晚。并列时按任务编号升序。</p>
+    <p class="line"><b>四个指标：</b>总延误、按期完成数、计划修改次数、恢复时间。</p>
+    <p class="line"><b>权重：</b>30 / 25 / 25 / 20。标注「教学设定」，不是行业标准。</p>
+    <p class="line"><b>本版：</b><code>fixed_mode: true</code>，全部写死；随机种子、扰动池、生成脚本<b>已全部移出主目录</b>。</p>
+  </div>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="num">02</span>4 架飞机</h2>
+  <div class="body">
+    <p class="intro">这块是补上的：飞机有几架、各自挂了哪些任务。</p>
+    <div class="grid2">
+      <div class="box"><p class="h">PL1</p><p class="s">J1 深度结构检查<br>J5 深度结构复检</p></div>
+      <div class="box"><p class="h">PL2</p><p class="s">J2 常规外观检查<br>J6 适航放行复核</p></div>
+      <div class="box"><p class="h">PL3</p><p class="s">J3 常规系统检查</p></div>
+      <div class="box"><p class="h">PL4</p><p class="s">J4 常规例行检查<br>J7 紧急插入任务（08:30 出现）</p></div>
+    </div>
+    <p class="line" style="margin-top:16px">A 的数据里<b>没有单独写飞机清单</b> <code>planes[]</code>。</p>
+    <p class="line">这 4 架是从 6 个任务的 <code>plane</code> 字段里数出来的；J7 也挂在 PL4 上。</p>
+    <p class="line">J7 是 E1 事件插入的紧急任务，只在插入事件那一套方案里出现。</p>
+    <div class="key"><b>飞机只是任务上的标签，不是资源。</b><br>它不参与 C1 到 C5 任何一条约束。页面可以拿它做分组或筛选，但不要拿它算排程。</div>
+  </div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="num">03</span>6 个任务</h2>
+  <div class="body">
+    <p class="intro">A 定的 6 个任务。工时、截止、前置关系一字未改。</p>
+    <div class="row"><span class="id">J1</span><span>深度结构检查 · 30 min · 截止 09:00 · E1 · 深度检查 · PL1</span></div>
+    <div class="row"><span class="id">J2</span><span>常规外观检查 · 20 min · 截止 09:20 · E1 · 常规检查 · PL2</span></div>
+    <div class="row"><span class="id">J3</span><span>常规系统检查 · 15 min · 截止 09:40 · E1 · 常规检查 · PL3</span></div>
+    <div class="row"><span class="id">J4</span><span>常规例行检查 · 10 min · 截止 10:00 · E1 · 常规检查 · PL4</span></div>
+    <div class="row"><span class="id">J5</span><span>深度结构复检 · 20 min · 截止 10:00 · 不占 E1 <span class="tag">B 改</span> · 前置 J1 · PL1</span></div>
+    <div class="row"><span class="id">J6</span><span>适航放行复核 · 15 min · 截止 10:00 · 不占 E1 <span class="tag">B 改</span> · 前置 J2 · PL2</span></div>
+    <div class="note">J5 / J6 原来是 <code>tool: "E1"</code>，B 改成 <code>tool: null</code>。理由：复检与放行复核不占唯一检修工位，否则 6 个任务全抢 E1，三种策略分不出差别。</div>
+  </div>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="num">04</span>5 条约束</h2>
+  <div class="body">
+    <div class="row"><span class="id">C1</span><span>E1 是唯一工具，同一时刻只服务 1 个任务，不得重叠。</span></div>
+    <div class="row"><span class="id">C2</span><span>深度检查与放行复核只能由 T1 执行；常规检查只能由 T2 执行。</span></div>
+    <div class="row"><span class="id">C3</span><span>工序前置：J5 必须在 J1 完成后，J6 必须在 J2 完成后。</span></div>
+    <div class="row"><span class="id">C4</span><span>J6 适航放行复核是必需检查，任何策略都不得跳过，紧急任务也不例外。</span></div>
+    <div class="row"><span class="id">C5</span><span>EDF 按 deadline 从早到晚排队。EDF 只管顺序，合法性另查 C1 到 C4。</span></div>
+    <p class="line" style="margin-top:14px">超期<b>不判违规</b>，只计入总延误扣分；漏排算违规。</p>
+  </div>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="num">05</span>2 个固定事件</h2>
+  <div class="body">
+    <div class="grid2">
+      <div class="box"><p class="h">E1 · 08:30 插入 J7</p><p class="s">15 min · 截止 08:50<br>占 E1 · 常规检查 · PL4</p></div>
+      <div class="box"><p class="h">E2 · 09:10 E1 故障</p><p class="s">唯一工具停用 30 min<br>不新增任务</p></div>
+    </div>
+    <div class="key"><b>两个事件各自独立，各给一套方案，不叠加。</b><br>两条事件的时间与参数，A 上传后一个数字都没改。</div>
+  </div>
+</section>
+
+<section class="card" id="s6">
+  <h2><span class="num">06</span>B 改了 8 处（R1–R8）</h2>
+  <div class="body">
+    <p class="intro">逐条理由写在两个 JSON 的 <code>revision_log</code> 里，A 可以照着复核。</p>
+    <div class="row"><span class="id">R1</span><span><code>slot_min</code> 10 → 5。因为 15 min 的工时除不尽 10 min 格。</span></div>
+    <div class="row"><span class="id">R2</span><span>J5、J6 的 <code>tool</code> 从 E1 → <code>null</code>。复检 / 复核不占工位。</span></div>
+    <div class="row"><span class="id">R3</span><span>改用正面声明 <code>fixed_mode: true</code>，随机资产移出主目录。</span></div>
+    <div class="row"><span class="id">R4</span><span>新增 <code>scheduling_rule</code>：并列怎么办、<code>priority</code> 不参与排序。</span></div>
+    <div class="row"><span class="id">R5</span><span><code>round.json</code> 说明改成「两个事件各自独立、不叠加」。</span></div>
+    <div class="row"><span class="id">R6</span><span>删掉随机种子与扰动池；生成脚本移出主目录，原始文件完整归档。</span></div>
+    <div class="row"><span class="id">R7</span><span>改掉 <code>note</code> 里「随机的只有扰动事件」这句随机版旧口径。</span></div>
+    <div class="row"><span class="id">R8</span><span><code>round.json</code> 同步删掉随机种子、改说明。</span></div>
+    <p class="line" style="margin-top:14px">R3 到 R8 是口径与归档整理，<b>不改动任何任务或事件数字</b>。</p>
+    <p class="line">归档后重算过，结果分数与推荐方案<b>一字未变</b>。</p>
+  </div>
+</section>
+
+<section class="card" id="s7">
+  <h2><span class="num">07</span>随机资产已归档</h2>
+  <div class="body">
+    <p class="intro">主目录一个随机种子都搜不到。A 的原始资产一个都没删。</p>
+    <p class="line"><code>seed: 20261118</code>　已从 <code>scenario.json</code> / <code>round.json</code> <b>删除</b>。</p>
+    <p class="line"><code>event_pool[]</code>　5 类扰动定义已从主目录<b>删除</b>。</p>
+    <p class="line"><code>generator.py</code>　A 的随机数生成脚本已<b>移出主目录</b>，C 不要 import。</p>
+    <p class="line">三样原件都完整放在 <code>archive/随机版资产/</code>，后续做随机版按归档区 README 的 4 步取回。</p>
+    <div class="warn"><b>别混用两套数字：</b>成果包第 3 节手绘图、第 7 节策略表、旧的 84.0 / 86.5 分算例，全部作废。本版以 A 的数据为唯一输入。</div>
+  </div>
+</section>
+
+<footer>
+  基础展示版 v2 · A 上传数据一页速览 · 2026-11-26<br>
+  文件位置：课题组work/基础展示版/ · 配套：基础展示版_需求卡.html · B结果交付卡.html<br>
+  全部为教学仿真，权重为教学设定，不代表真实航空维修放行建议。
+</footer>
+
+</div>
+<script>
+  var root = document.documentElement;
+  var step = 0;
+  function apply(){ root.style.setProperty('--base', (17 + step*2) + 'px'); }
+  document.getElementById('plus').onclick = function(){ if(step < 4){ step++; apply(); } };
+  document.getElementById('minus').onclick = function(){ if(step > -2){ step--; apply(); } };
+  document.getElementById('print').onclick = function(){ window.print(); };
+  var fb = document.getElementById('focus');
+  fb.onclick = function(){
+    var on = document.body.classList.toggle('focus');
+    fb.classList.toggle('on', on);
+    fb.textContent = on ? '恢复显示全部' : '一次只看一块';
+    if(on){
+      var cards = document.querySelectorAll('section.card');
+      cards.forEach(function(c){ c.classList.remove('open'); });
+      if(cards[0]) cards[0].classList.add('open');
+      document.querySelectorAll('section.card h2').forEach(function(h){
+        h.onclick = function(){ h.parentNode.classList.toggle('open'); };
+      });
+    }
+  };
+</script>
+</body>
+</html>
