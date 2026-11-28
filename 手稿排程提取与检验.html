@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手稿排程 · 提取与检验 · 基础展示版 v2</title>
+<style>
+  :root{
+    --base:17px;
+    --ink:#1f2328;
+    --muted:#5b6068;
+    --bg:#faf9f6;
+    --card:#ffffff;
+    --line:#e2ded4;
+    --a:#0F6E56; --a-bg:#E1F5EE; --a-line:#9FE1CB;
+    --b:#854F0B; --b-bg:#FAEEDA;
+    --g:#3B6D11; --g-bg:#EAF3DE; --g-line:#97C459;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; padding:0 20px 80px;
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:var(--base); line-height:1.95; letter-spacing:.02em;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  .toolbar{
+    position:sticky; top:0; z-index:20;
+    background:var(--bg); border-bottom:1px solid var(--line);
+    padding:12px 0; margin-bottom:26px;
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  button{
+    font-family:inherit; font-size:15px; line-height:1.4;
+    padding:9px 16px; border-radius:10px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  button:hover{border-color:var(--muted)}
+  button.on{background:var(--a); color:#fff; border-color:var(--a)}
+  .tb-note{font-size:14px;color:var(--muted);margin-left:auto}
+  header{padding:14px 0 24px; border-bottom:2px solid var(--ink)}
+  h1{font-size:29px;font-weight:500;margin:0 0 10px;line-height:1.4}
+  .sub{font-size:16px;color:var(--muted);margin:0}
+  .lede{
+    font-size:22px; line-height:1.8; font-weight:500;
+    background:var(--a-bg); border:1px solid var(--a-line);
+    border-left:6px solid var(--a);
+    border-radius:14px; padding:20px 26px; margin:26px 0 30px;
+  }
+  section.card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:24px 28px; margin:0 0 24px; break-inside:avoid;
+  }
+  h2{
+    font-size:22px; font-weight:500; line-height:1.5;
+    margin:0 0 16px; display:flex; align-items:center; gap:14px;
+  }
+  .num{
+    flex:none; width:46px; height:46px; border-radius:12px;
+    background:var(--a-bg); color:var(--a);
+    display:flex; align-items:center; justify-content:center; font-size:19px;
+  }
+  .intro{font-size:16px;color:var(--muted);margin:0 0 14px;line-height:1.7}
+  .line{margin:0 0 8px; padding-left:20px; position:relative}
+  .line::before{
+    content:""; position:absolute; left:2px; top:.82em;
+    width:7px; height:7px; border-radius:50%; background:var(--a);
+  }
+  .line.plain{padding-left:0}
+  .line.plain::before{display:none}
+  b{font-weight:500}
+  a{color:var(--a);text-decoration:underline;text-underline-offset:3px}
+  .key{
+    background:var(--a-bg); border-radius:10px;
+    padding:14px 18px; margin:16px 0 0; font-size:18px; line-height:1.8;
+  }
+  .good{
+    background:var(--g-bg); border:1px solid var(--g-line); border-radius:10px;
+    padding:14px 18px; margin:16px 0 0; font-size:18px; line-height:1.8; color:var(--g);
+  }
+  .warn{background:#FCEBEB;border:1px solid #F09595;border-radius:12px;padding:14px 18px;margin-top:16px;font-size:16px;line-height:1.8}
+  .note{background:var(--b-bg);border-radius:10px;padding:12px 16px;margin-top:14px;font-size:16px;line-height:1.8;color:var(--b)}
+  code{font-family:Consolas,"Courier New",monospace;font-size:15px;background:#f1efe8;padding:3px 7px;border-radius:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+  .box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fcfbf8}
+  .box .h{font-size:18px;font-weight:500;margin:0 0 4px}
+  .box .s{font-size:15px;color:var(--muted);line-height:1.8;margin:0}
+  .tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:6px;background:var(--b-bg);color:var(--b);vertical-align:2px;margin-left:6px}
+  .tag.g{background:var(--g-bg);color:var(--g)}
+  .row{display:grid;grid-template-columns:76px 1fr;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.8}
+  .row:last-child{border-bottom:none}
+  .row .id{font-weight:500;color:var(--a)}
+  .row.hit{background:var(--g-bg);border-radius:8px;padding-left:10px;padding-right:10px}
+  .row.miss{background:var(--b-bg);border-radius:8px;padding-left:10px;padding-right:10px}
+  footer{color:var(--muted);font-size:15px;text-align:center;padding:24px 0 0;border-top:1px solid var(--line)}
+  body.focus section.card .body{display:none}
+  body.focus section.card.open .body{display:block}
+  body.focus section.card h2{cursor:pointer;margin-bottom:0}
+  body.focus section.card.open h2{margin-bottom:16px}
+  @media (max-width:720px){
+    .grid2,.grid3{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr;gap:2px}
+    h1{font-size:25px}
+  }
+  @page{size:A4;margin:12mm}
+  @media print{
+    html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{background:#fff;font-size:13pt;padding:0}
+    .toolbar{display:none}
+    section.card,.box,.row{break-inside:avoid}
+    section.card{box-shadow:none;border:1px solid #ccc;margin-bottom:14px;padding:16px 20px}
+    body.focus section.card .body{display:block !important}
+    .lede{font-size:15pt}
+    h1{font-size:22pt} h2{font-size:15pt}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="toolbar">
+  <button id="minus">A− 缩小</button>
+  <button id="plus">A+ 放大</button>
+  <button id="focus">一次只看一块</button>
+  <button id="print">打印 / 存 PDF</button>
+  <span class="tb-note">默认大字、一句一行</span>
+</div>
+
+<header>
+  <h1>手稿排程 · 提取与检验</h1>
+  <p class="sub">基础展示版 v2 · 2026-11-28 · 给三人复核用<br>来源：3 张手写甘特图 · 对照：scenario.json / round.json / results.json</p>
+</header>
+
+<div class="lede">
+  <div><b>扰动 1 的手算方案，和 B 的推荐方案 7 个任务里 6 个时刻完全一致。</b></div>
+  <div>剩下的差异不是谁算错，是两套口径：初始计划要不要守 <code>earliest</code>，以及「延误」两个字指什么。</div>
+</div>
+
+<section class="card" id="s1">
+  <h2><span class="num">01</span>三张图分别写了什么</h2>
+  <div class="body">
+    <div class="grid3">
+      <div class="box"><p class="h">图 1 · 扰动 1</p><p class="s">按任务行画三套策略<br>坚持原计划 / 全盘重来 / 局部调整<br>附延误数字与红笔批注</p></div>
+      <div class="box"><p class="h">图 2 · 扰动 2</p><p class="s">E1 失效 30 min<br>同样三套策略<br>E1 行画出停用区间</p></div>
+      <div class="box"><p class="h">图 3 · 泳道图</p><p class="s">T1 / T2 / E1 三行<br>初始计划 + 直接插入 + 中断续做<br>字迹最清楚</p></div>
+    </div>
+    <p class="line" style="margin-top:16px">三张原件已存进 <code>手稿原件/</code>，可点开核对：</p>
+    <p class="line"><a href="手稿原件/图1_扰动1三策略.jpg">图1_扰动1三策略.jpg</a>　·　<a href="手稿原件/图2_扰动2三策略.jpg">图2_扰动2三策略.jpg</a>　·　<a href="手稿原件/图3_双扰动泳道图.jpg">图3_双扰动泳道图.jpg</a></p>
+    <p class="line"><b>识别把握：</b>图 3 高（格线清楚，时刻可逐格读）；图 1、图 2 中（涂改多、刻度不匀，个别人名与时刻按刻度推定）。</p>
+    <div class="note">手稿里看不清或自相矛盾的字，一律标成「不清」，不拿来下结论。逐条提取结果写在 <code>手稿排程.json</code>。</div>
+  </div>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="num">02</span>手稿的初始计划：更紧凑</h2>
+  <div class="body">
+    <p class="intro">图 3 第一张图。T1 / T2 两条泳道，E1 一行，全部任务 09:15 做完。</p>
+    <div class="row"><span class="id">J1</span><span>手稿 08:00–08:30　·　B 08:00–08:30　<span class="tag g">一致</span></span></div>
+    <div class="row miss"><span class="id">J2</span><span>手稿 08:30–08:50　·　B 08:40–09:00</span></div>
+    <div class="row miss"><span class="id">J3</span><span>手稿 08:50–09:05　·　B 09:00–09:15</span></div>
+    <div class="row miss"><span class="id">J4</span><span>手稿 09:05–09:15　·　B 09:15–09:25</span></div>
+    <div class="row miss"><span class="id">J5</span><span>手稿 08:30–08:50　·　B 08:40–09:00</span></div>
+    <div class="row miss"><span class="id">J6</span><span>手稿 08:50–09:05　·　B 09:00–09:15</span></div>
+    <p class="line" style="margin-top:16px">按 C1 到 C5 五条约束逐条查：<b>手稿全部通过</b>。</p>
+    <p class="line">工时对、T1 / T2 资质对、J5 与 J6 的前置对、E1 不重叠、J6 必检在、EDF 顺序对。</p>
+    <div class="warn"><b>但按 B 的实现不通过：</b>J2、J5 08:30 开工，早于 A 给的最早可开工 08:40；J6 08:50 开工，早于 09:00。<br>B 的 <code>place_one()</code> 把 <code>earliest</code> 当硬下界，所以基线是 09:25 收工，不是 09:15。</div>
+    <div class="note">A 的 C1–C5 <b>没有</b>把 <code>earliest</code> 单独列为一条约束，它只是任务上的字段。这条要三人拍板：算不算硬约束。</div>
+  </div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="num">03</span>扰动 1：手算与 B 几乎重合</h2>
+  <div class="body">
+    <p class="intro">图 3 第二张图「直接插入」。手稿写：<b>全盘不动可行度低，J7 无法按时完成；直接插入，最晚 08:35 开始。</b></p>
+    <div class="row hit"><span class="id">J1</span><span>08:00–08:30　两边一致</span></div>
+    <div class="row hit"><span class="id">J7</span><span>08:30–08:45　两边一致（B 的推荐方案里也是这个位置）</span></div>
+    <div class="row hit"><span class="id">J2</span><span>08:45–09:05　两边一致</span></div>
+    <div class="row hit"><span class="id">J3</span><span>09:05–09:20　两边一致</span></div>
+    <div class="row hit"><span class="id">J4</span><span>09:20–09:30　两边一致</span></div>
+    <div class="row hit"><span class="id">J6</span><span>09:05–09:20　两边一致</span></div>
+    <div class="row miss"><span class="id">J5</span><span>手稿 08:45–09:05　·　B 08:40–09:00　<b>只差 5 min</b></span></div>
+    <div class="good"><b>7 个任务，6 个时刻完全一致。</b><br>唯一差异 J5 不占 E1，前后都不碰别的任务；按 B 的四指标看，超 deadline 仍是 0 min，四指标与分数都不变，只是「计划修改次数」会多算 1 处。</div>
+    <p class="line" style="margin-top:16px"><b>「最晚 08:35 开始」推导正确：</b>J7 工时 15 min，截止 08:50，倒推最晚 08:35 起。</p>
+    <p class="line">B 排在 08:30，比最晚时刻还早 5 min，留了余量。</p>
+    <p class="line"><b>「全盘不动 J7 无法按时完成」也对：</b>B 的坚持原计划把 J7 排到 09:25–09:40，超期 50 min，被 G1 门槛挡掉推荐资格。</p>
+  </div>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="num">04</span>扰动 2：中断续做，机制一致</h2>
+  <div class="body">
+    <p class="intro">图 3 下半 + 图 2。手稿写：<b>09:10 故障，前面都不变；09:40 恢复，09:45 完成；中断。</b></p>
+    <p class="line">手稿把正在做的 J4 拆成两段：09:05–09:10 做了 5 min，故障期停下，09:40–09:45 补完剩下 5 min。</p>
+    <p class="line">B 的 <code>remaining()</code> 是同一个机制：扰动时刻已开工的任务，只重排剩余工作量，对齐到 5 min 格。</p>
+    <p class="line">两边都做到：<b>故障期 09:10–09:40 内没有任何任务占用 E1</b>。</p>
+    <div class="row miss"><span class="id">编号</span><span>手稿中断的是 <b>J4</b>（它的紧凑初始计划里 J4 是 09:05–09:15）；B 中断的是 <b>J3</b>（09:00–09:15）。</span></div>
+    <div class="row hit"><span class="id">机制</span><span>剩余 5 min 都排到 09:40–09:45，一致。</span></div>
+    <div class="note">编号不同是第 02 块那个初始计划差异带下来的，不是两套处理逻辑。手稿在自己那套紧凑基线下，全部任务 09:45 收工、超 deadline 0 min；B 在遵守 earliest 的基线下是总延误 5 min、09:55 收工。</div>
+    <p class="line" style="margin-top:14px">图 2 那句「局部调整，J3、J5、J4 延期但保证了 J6 必检」，与 B 的 C4 一致：<b>六个策略里 J6 一次都没被跳过</b>。</p>
+  </div>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="num">05</span>检验通过：7 条</h2>
+  <div class="body">
+    <p class="line"><b>01</b>　两个扰动参数与 <code>round.json</code> 一字不差：08:30 插入 J7（PL4、15 min、占 E1、截止 08:50）；09:10 E1 停用 30 min。</p>
+    <p class="line"><b>02</b>　策略框架一致：每个事件各三套策略，两个事件独立、不叠加。</p>
+    <p class="line"><b>03</b>　手稿「直接插入」按 C1–C5 逐条查，<b>0 处违规</b>；超 deadline 合计 0 min。</p>
+    <p class="line"><b>04</b>　与 B 的 E1 推荐方案（局部调整 70.0 分）7 个任务里 6 个时刻完全一致。</p>
+    <p class="line"><b>05</b>　「最晚 08:35 开始」与「不动则 J7 无法按时完成」两条推导都成立。</p>
+    <p class="line"><b>06</b>　扰动 2 的「中断续做」与 B 的 <code>remaining()</code> 同机制，故障期内 E1 无人占用。</p>
+    <p class="line"><b>07</b>　「保住 J6 适航复核」符合 C4，B 的六个策略全部保留 J6。</p>
+    <div class="good">结论：<b>手稿不是另一套随意画法</b>，扰动 1 的手算结果与 B 的离线计算基本吻合，可以当作一次独立复核。</div>
+  </div>
+</section>
+
+<section class="card" id="s6">
+  <h2><span class="num">06</span>四处冲突，都是口径问题</h2>
+  <div class="body">
+    <div class="row"><span class="id">01</span><span><b>初始计划。</b>手稿用紧凑排法 09:15 收工，B 守 <code>earliest</code> 09:25 收工。手稿把 J2、J5、J6 提前了 10 min。</span></div>
+    <div class="row"><span class="id">02</span><span><b>「延误」同名不同义。</b>手稿的 5 / 10 / 15 / 30 min 是「相对原计划推迟了多少分钟」；B 的总延误是「超出 deadline 的分钟数之和」。</span></div>
+    <div class="row"><span class="id">03</span><span><b>中断的任务编号。</b>手稿写 J4，B 是 J3。机制相同，编号随初始计划变。</span></div>
+    <div class="row"><span class="id">04</span><span><b>字迹不清处。</b>图 1「全盘重来 除 J6 / J7 延误 5 min」的编号、图 2 部分红笔条形，已标「不清」，不作结论依据。</span></div>
+    <div class="warn"><b>最容易吵起来的是第 02 条。</b><br>手稿说「局部调整 J4 延误 5 min」，B 说「总延误 0 min」——两句都对：J4 确实从 09:15 推到 09:20（推迟 5 min），但它的截止是 10:00，没超期。<br>不能拿手稿的 5 / 15 / 30 min 去说 B 的分母或分数算错了。</div>
+  </div>
+</section>
+
+<section class="card" id="s7">
+  <h2><span class="num">07</span>怎么并进原本的方案</h2>
+  <div class="body">
+    <p class="intro">已并入的部分，都放在<b>对照层</b>，不碰主结果。</p>
+    <p class="line"><b>新增 <code>手稿排程.json</code></b>：三套手稿排程、手稿原话、逐条检验结果、与 B 的逐任务差异。</p>
+    <p class="line"><b>新增本页</b>：给三人复核的一页说明，沿用易读版排版，可打印存 PDF。</p>
+    <p class="line"><b>新增 <code>手稿原件/</code></b>：三张原图存档，随时回查。</p>
+    <p class="line"><b>README 登记</b>：文件清单、数据口径里补上「延误两个定义」的说明。</p>
+    <div class="key"><b>没有改动：</b><code>results.json</code>、<code>compute_once.py</code>、演示页面、两张交付卡、速览 HTML / PDF。<br>六个策略的分数、四指标、合规判定、推荐方案全部保持原样。</div>
+    <p class="line" style="margin-top:16px">之所以不直接把紧凑基线写进主结果：它会让 6 个任务时刻、四指标、三个分数、两处推荐全部重算，等于换一套题。</p>
+    <div class="note"><b>两件要拍板的事：</b><br>① <code>earliest</code> 算不算硬约束？算 → 保持 B 的基线；不算 → 手稿的紧凑基线更优，但全盘要重算。<br>② 汇报时「延误」用哪个定义？建议统一写「总延误（超截止）」和「计划推迟（时刻偏移）」两个词，别混着用。</div>
+    <p class="line" style="margin-top:14px">如果决定把手稿方案升级为主方案，再单独重跑 <code>compute_once.py</code> 并同步页面，不在这份对照层里偷偷改数。</p>
+  </div>
+</section>
+
+<footer>
+  基础展示版 v2 · 手稿排程提取与检验 · 2026-11-28<br>
+  文件位置：课题组work/基础展示版/ · 配套：手稿排程.json · 手稿原件/ · B结果交付卡.html<br>
+  全部为教学仿真，权重为教学设定，不代表真实航空维修放行建议。
+</footer>
+
+</div>
+<script>
+  var root = document.documentElement;
+  var step = 0;
+  function apply(){ root.style.setProperty('--base', (17 + step*2) + 'px'); }
+  document.getElementById('plus').onclick = function(){ if(step < 4){ step++; apply(); } };
+  document.getElementById('minus').onclick = function(){ if(step > -2){ step--; apply(); } };
+  document.getElementById('print').onclick = function(){ window.print(); };
+  var fb = document.getElementById('focus');
+  fb.onclick = function(){
+    var on = document.body.classList.toggle('focus');
+    fb.classList.toggle('on', on);
+    fb.textContent = on ? '恢复显示全部' : '一次只看一块';
+    if(on){
+      var cards = document.querySelectorAll('section.card');
+      cards.forEach(function(c){ c.classList.remove('open'); });
+      if(cards[0]) cards[0].classList.add('open');
+      document.querySelectorAll('section.card h2').forEach(function(h){
+        h.onclick = function(){ h.parentNode.classList.toggle('open'); };
+      });
+    }
+  };
+</script>
+</body>
+</html>
