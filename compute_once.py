@@ -29,9 +29,17 @@
 
     推荐门槛 = 合规层之后再加「有效交付门槛」，见下方 GATE 配置。
                G1 总延误 ≤ 30 min（主门槛）；
-               G2 按期完成数不低于本场景通过合规方案的最大值（可选加固）。
+               G2 按期完成数不低于本场景通过合规方案的最大值（可选加固）；
+               G3 关键任务（关键程度 >= 3）超期丢推荐资格（R9 新增）。
                **只丢推荐资格**：分数、四指标、合规判定全部照实保留作基线。
     已删除   = 原「按扰动后开始时刻设的响应时限」整条不用，门槛不读取任何开始时刻。
+
+R9 修订（本版算分口径，三人拍板后生效）：
+    R9a 延误口径统一为「超截止分钟数」，并按关键程度加权：
+         延误加权分 = Σ（每任务超截止分钟 × 关键程度），关键程度 = 5 − priority。
+    R9b 恢复时间定义修正：原「无改动为 0」会让不作为方案白拿满分，
+         改为「零改动但有扰动 → 扰动时刻到实际收工」，不再记 0。
+    R9c 新增 G3 关键任务超期门槛（只丢推荐资格，不判 0、不改分数）。
 """
 
 import argparse
@@ -57,6 +65,19 @@ PREF = {"坚持原计划": 0, "局部调整": 1, "全盘重来": 2}
 W = {"按期完成数": 0.30, "总延误": 0.25, "计划修改次数": 0.25, "恢复时间": 0.20}
 METRIC_ORDER = ["按期完成数", "总延误", "计划修改次数", "恢复时间"]
 
+# ---------------------------------------------------------------- 关键程度配比
+# R9：延误从「求和」升级为「逐任务超截止 × 关键程度」。
+# 关键程度 = 5 - priority（priority 越小越关键，取自 scenario.json 各任务的 priority 字段，
+# 反向映射后用于延误加权）。零新增字段，A 的 scenario.json 一字不动。
+#   priority 1（深度结构检查）→ 关键程度 4
+#   priority 2（常规外观 / 深度复检 / 紧急插入）→ 3
+#   priority 3（常规系统 / 放行复核）→ 2
+#   priority 4（常规例行）→ 1
+# 注：这是教学口径，关键度配比的具体数值待三人拍板；此处先用 5 - priority 作为可复现默认。
+CRITICALITY = {"J1": 4, "J2": 3, "J3": 2, "J4": 1, "J5": 3, "J6": 2, "J7": 3}
+# 关键任务判定（用于「关键任务超期」门槛）：关键程度 >= 3 视为关键任务。
+CRITICAL_THRESHOLD = 3
+
 # ---------------------------------------------------------------- 推荐门槛
 # 教学设定，三人拍板后可改。只判「有没有资格被推荐」，不改任何分数与指标。
 # 放在 B 的配置常量里、不写进算分函数；原样输出到 results.json 供 C 展示、A 复核。
@@ -76,6 +97,13 @@ GATE = {
         "required": False, "enabled": True,
         "note": ("可选加固。基准必须排除被一票否决的行，否则两个合法方案会被误杀；"
                  "只输出通过 / 不通过，不参与算分，手算复现仍成立"),
+    },
+    "G3": {
+        "metric": "关键任务超期", "op": "关键任务（关键程度 >= 3）超截止即丢推荐资格",
+        "required": False, "enabled": True,
+        "note": ("R9 新增。关键任务 = 关键程度 >= %d 的任务（深度检查、紧急插入等）；"
+                 "超期即丢推荐资格，只丢资格、不判 0、不改分数。"
+                 "体现「关键任务结果优先」，与 G2 互补，零新增字段" % CRITICAL_THRESHOLD),
     },
     "deleted_rule": "按扰动后开始时刻设的响应时限（已整条删除，理由见评分规则讨论稿 4.4 节）",
     "source": "教学设定；依据评分规则讨论稿 4.1 / 4.4 / 4.5 节",
@@ -278,28 +306,47 @@ def metrics(mode, plan, failed, baseline, ev, grid, slot, required_ids, tool_qua
                (orig[p["id"]]["start"], orig[p["id"]]["end"],
                 orig[p["id"]]["team"], orig[p["id"]]["tool"])]
     total = len(plan)
+    # R9：延误口径统一为「超截止分钟数」，并按关键程度加权。
+    # 每个任务超截止都算，乘上关键程度配比后求和，得到「延误总分」。
+    # 关键程度 = 5 - priority（priority 越小越关键：1=深度检查最重，4=常规例行最轻）。
+    # 保留「未加权总延误分钟数」用于 G1 门槛与展示，加权值只用于延误这一项的归一化分。
     delay = sum(max(0, p["end"] - p["deadline"]) for p in plan)
+    weighted_delay = sum(
+        max(0, p["end"] - p["deadline"]) * CRITICALITY.get(p["id"], 1)
+        for p in plan)
     ontime = sum(1 for p in plan if p["end"] <= p["deadline"])
     n_change = len(changed)
-    recovery = 0 if not changed else max(
-        0, ceil_slot(max(p["start"] for p in changed) - grid, slot))
+    # R9：恢复时间定义修正。原「无改动为 0」会让「根本没响应扰动」的方案
+    # 白拿满分 100，方向与业务相反（不响应 = 恢复最快）。修正为：
+    #   有改动 → 扰动时刻到最后一个被改动任务重新可执行；
+    #   零改动但有扰动 → 扰动时刻到排程实际收工（不再记 0）。
+    # 二者都按 slot 一格向上取整。这修的是指标定义，不是判 0，与「门槛只丢资格」不冲突。
+    if changed:
+        recovery = max(0, ceil_slot(max(p["start"] for p in changed) - grid, slot))
+    elif ev.get("new_tasks") or (ev.get("blocked") and ev["blocked"]):
+        # 存在扰动却零改动：恢复时间 = 实际收工 − 扰动时刻
+        finish = max(p["end"] for p in plan)
+        recovery = max(0, ceil_slot(finish - grid, slot))
+    else:
+        recovery = 0
     compliant = (not violations) and (not failed)
 
     raw_num = {
         "按期完成数": (ontime, total),
-        "总延误": delay,
+        "总延误": "%d min（加权 %d）" % (delay, weighted_delay),
+        "延误加权分": weighted_delay,
         "计划修改次数": n_change,
         "恢复时间": recovery,
     }
     formula = {
         "按期完成数": "按期数 ÷ 任务总数 × 100",
-        "总延误": "max(0, 100 − 总延误分钟 × 2)",
+        "总延误": "max(0, 100 − 加权延误分 × 2)（加权延误 = Σ 超截止分钟 × 关键程度）",
         "计划修改次数": "max(0, 100 − 改动处数 × 10)",
         "恢复时间": "max(0, 100 − 恢复分钟 × 2)",
     }
     norm = {
         "按期完成数": round(ontime / total * 100, 1) if total else 0.0,
-        "总延误": max(0, 100 - delay * 2),
+        "总延误": max(0, 100 - weighted_delay * 2),
         "计划修改次数": max(0, 100 - n_change * 10),
         "恢复时间": max(0, 100 - recovery * 2),
     }
@@ -319,10 +366,17 @@ def metrics(mode, plan, failed, baseline, ev, grid, slot, required_ids, tool_qua
         "failed": failed, "veto_reason": veto,
         "metrics": {
             "总延误": "%d min" % delay,
+            "延误加权分": "%d" % weighted_delay,
             "按期完成数": "%d/%d" % (ontime, total),
             "计划修改次数": n_change,
             "恢复时间": "%d min" % recovery,
         },
+        "delay_detail": [
+            {"id": p["id"], "超期分钟": max(0, p["end"] - p["deadline"]),
+             "关键程度": CRITICALITY.get(p["id"], 1)}
+            for p in sorted(plan, key=lambda x: x["id"])
+            if p["end"] > p["deadline"]
+        ],
         "score_breakdown": breakdown, "score": score,
         "changed_tasks": [p["id"] for p in changed],
     }
@@ -380,6 +434,7 @@ def gate_check(rows, gate_off=False, gate_cfg=GATE):
     best_ontime = max((_ontime(r["metrics"]["按期完成数"]) for r in legal), default=0)
     budget = gate_cfg["G1"]["budget_min"]
     use_g2 = gate_cfg["G2"]["enabled"]
+    use_g3 = gate_cfg.get("G3", {}).get("enabled", False)
 
     for r in rows:
         if not r["compliant"]:
@@ -393,6 +448,13 @@ def gate_check(rows, gate_off=False, gate_cfg=GATE):
         if use_g2 and _ontime(r["metrics"]["按期完成数"]) < best_ontime:
             why.append("按期完成数 %s 低于本场景合法方案的最优值（%d 个按期）" %
                        (r["metrics"]["按期完成数"], best_ontime))
+        if use_g3:
+            critical_late = [d for d in r.get("delay_detail", [])
+                             if d["关键程度"] >= CRITICAL_THRESHOLD]
+            if critical_late:
+                ids = "、".join(d["id"] for d in critical_late)
+                why.append("关键任务 %s 超期（关键程度 >= %d），丢推荐资格" %
+                           (ids, CRITICAL_THRESHOLD))
         r["eligible_for_recommend"] = not why
         r["gate_reason"] = "；".join(why) if why else "通过有效交付门槛"
     return [r for r in rows if r["eligible_for_recommend"]]
@@ -453,8 +515,8 @@ def run(force_all_e1=False, gate_off=False):
                 "但它总延误 %s，把紧急任务排到队尾，属于明显变差的方案；"
                 "本版加了有效交付门槛后不推荐它，改推荐「%s」。"
                 "它的分数与四项指标一字未改，照实保留在对比表当基线。"
-                "成因不是程序算错：教学权重把「计划修改 0 次」「恢复 0 分钟」各记为满分，"
-                "合计白拿 45 分，而「总延误」只有 25%% 权重、扣分有上限。"
+                "成因不是程序算错：教学权重把「计划修改 0 次」记为满分，"
+                "而「总延误」只有 25%% 权重、扣分有上限。"
                 "这恰好暴露了权重设定的局限，也对应导师第八节「如实报告性能变差」。"
                 % (top_by_score, top_score, top_row["metrics"]["总延误"], recommended))
 
@@ -481,6 +543,7 @@ def run(force_all_e1=False, gate_off=False):
                 "violations": r["violations"], "veto_reason": r["veto_reason"],
                 "score": r["score"], "score_breakdown": r["score_breakdown"],
                 "changed_tasks": r["changed_tasks"], "plan": plan_rows(r["plan"]),
+                "delay_detail": r["delay_detail"],
                 "eligible_for_recommend": r["eligible_for_recommend"],
                 "gate_reason": r["gate_reason"],
             } for r in rows],
@@ -501,24 +564,35 @@ def run(force_all_e1=False, gate_off=False):
                            "均无可直接引用的四维权重；详见 基础展示版_需求卡.html 第 03 块。"),
         "score_rule": {
             "归一化": {k: b for k, b in zip(
-                METRIC_ORDER, ["按期数÷总数×100", "max(0,100−延误分钟×2)",
+                METRIC_ORDER, ["按期数÷总数×100", "max(0,100−延误加权分×2)",
                                "max(0,100−改动处数×10)", "max(0,100−恢复分钟×2)"])},
             "加权": "各项归一化分 × 权重后求和，保留 1 位小数",
             "一票否决": "不合规（资质/工序/工具互斥/故障时段/漏排）直接判 0 分，不参与排序",
             "超期": "超期不判违规，只在「总延误」里扣分",
+            "延误加权": ("延误总分 = Σ（每任务超截止分钟数 × 关键程度）；"
+                      "关键程度 = 5 − priority，见 criticality 表"),
             "同分偏好": "坚持原计划 > 局部调整 > 全盘重来",
             "新增任务": "新增任务不计入「计划修改次数」，本版如实说明",
             "有效交付门槛": ("推荐前先过门槛：G1 总延误 ≤ 30 min；"
-                       "G2 按期完成数不低于本场景中通过合规方案的最大值。"
+                       "G2 按期完成数不低于本场景中通过合规方案的最大值；"
+                       "G3 关键任务（关键程度 >= 3）超期丢推荐资格。"
                        "门槛不过只丢推荐资格，分数与四项指标照实保留作基线，不判 0、不删行"),
             "门槛与计分": ("门槛只输出通过 / 不通过，不参与加权求和；"
                        "分数仍是绝对公式，PRD 第 12 节手算复现成立"),
         },
         "metrics_definition": {
-            "总延误": "各任务超出截止时刻的分钟数之和",
+            "总延误": "各任务超出截止时刻的分钟数之和（未加权，供 G1 门槛与展示）",
+            "延误加权分": "Σ（每任务超截止分钟数 × 关键程度）；关键程度 = 5 − priority",
             "按期完成数": "按时完成的任务数 ÷ 该方案任务总数（分母动态）",
             "计划修改次数": "起止时刻或班组/工具被改动的原有任务个数（新增任务不计）",
-            "恢复时间": "从扰动时刻到最后一个被改动任务重新可执行，按 %d min 一格向上取整；无改动为 0" % slot,
+            "恢复时间": ("从扰动时刻到最后一个被改动任务重新可执行，按 %d min 一格向上取整；"
+                       "零改动但有扰动时 = 扰动时刻到排程实际收工（R9 修正，不再记 0）" % slot),
+        },
+        "criticality": {
+            "规则": "关键程度 = 5 − priority；priority 取自 scenario.json 任务字段，越小越关键",
+            "映射": CRITICALITY,
+            "关键任务阈值": CRITICAL_THRESHOLD,
+            "说明": "教学口径，具体配比待三人拍板；当前用 5 − priority 作可复现默认",
         },
         "baseline_plan": plan_rows(baseline),
         "events": out_events,
