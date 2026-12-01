@@ -1,38 +1,38 @@
 {
-  "scenario_name": "Mini MRO Scheduler · 教学基础场景",
-  "version": "基础展示版 v2（A 原始数据 + R1-R8 修订 + 随机资产归档）",
+  "scenario_name": "Mini MRO Scheduler · 多资源扩展场景",
+  "version": "v0.3（在 PRD v0.2 基础上扩展：3 机组 / 2 工具 / 任务可需多资源）",
   "start": "08:00",
-  "slot_min": 5,
-  "fixed_mode": true,
-  "fixed_mode_note": "本版完全固定。随机种子、扰动池、随机数生成脚本已整体归档到 archive/随机版资产/；本目录不保留任何随机资产，页面不读取、不显示、不运行。",
-  "note": "基础展示版：全部任务与全部扰动事件都固定写死，不存在任何随机抽样。全部为教学仿真，不代表真实航空维修放行建议。",
+  "slot_min": 10,
+  "seed": 20261118,
+  "note": "基础场景 J1-J6 固定不随机；随机的只有扰动事件。每个任务需 1-2 个机组、0-2 个工具。全部为教学仿真，不代表真实航空维修放行建议。",
   "resources": {
     "teams": [
       {
         "id": "T1",
-        "name": "深度检查班组",
-        "qualification": [
-          "深度检查",
-          "放行复核"
-        ]
+        "name": "深度检查组",
+        "qualification": ["深度检查", "放行复核"]
       },
       {
         "id": "T2",
-        "name": "常规检查班组",
-        "qualification": [
-          "常规检查"
-        ]
+        "name": "常规检查组",
+        "qualification": ["常规检查"]
+      },
+      {
+        "id": "T3",
+        "name": "动力保障组",
+        "qualification": ["发动机检测", "液压检修"]
       }
     ],
     "tools": [
       {
         "id": "E1",
-        "name": "唯一检修工位",
-        "qualification": [
-          "深度检查",
-          "常规检查",
-          "放行复核"
-        ]
+        "name": "一号检修平台",
+        "capabilities": ["深度检查", "常规检查", "放行复核"]
+      },
+      {
+        "id": "E2",
+        "name": "二号动力试车台",
+        "capabilities": ["发动机检测", "液压检修", "常规检查"]
       }
     ]
   },
@@ -44,9 +44,11 @@
       "duration": 30,
       "earliest": "08:00",
       "deadline": "09:00",
-      "tool": "E1",
-      "qualification": "深度检查",
+      "teams_required": 1,
+      "qualifications": ["深度检查"],
+      "tools": ["E1"],
       "priority": 1,
+      "colour_critical": "red",
       "predecessor": []
     },
     {
@@ -56,48 +58,54 @@
       "duration": 20,
       "earliest": "08:40",
       "deadline": "09:20",
-      "tool": "E1",
-      "qualification": "常规检查",
+      "teams_required": 1,
+      "qualifications": ["常规检查"],
+      "tools": ["E1"],
       "priority": 2,
+      "colour_critical": "orange",
       "predecessor": []
     },
     {
       "id": "J3",
       "plane": "PL3",
-      "name": "常规系统检查",
-      "duration": 15,
+      "name": "发动机性能检测",
+      "duration": 25,
       "earliest": "08:40",
       "deadline": "09:40",
-      "tool": "E1",
-      "qualification": "常规检查",
+      "teams_required": 1,
+      "qualifications": ["发动机检测"],
+      "tools": ["E2"],
       "priority": 3,
+      "colour_critical": "yellow",
       "predecessor": []
     },
     {
       "id": "J4",
       "plane": "PL4",
-      "name": "常规例行检查",
+      "name": "常规例行绕机检查",
       "duration": 10,
       "earliest": "09:00",
       "deadline": "10:00",
-      "tool": "E1",
-      "qualification": "常规检查",
+      "teams_required": 1,
+      "qualifications": ["常规检查"],
+      "tools": [],
       "priority": 4,
+      "colour_critical": "green",
       "predecessor": []
     },
     {
       "id": "J5",
       "plane": "PL1",
-      "name": "深度结构复检",
-      "duration": 20,
+      "name": "结构复检与液压联合检修",
+      "duration": 30,
       "earliest": "08:40",
       "deadline": "10:00",
-      "tool": null,
-      "qualification": "深度检查",
+      "teams_required": 2,
+      "qualifications": ["深度检查", "液压检修"],
+      "tools": ["E1", "E2"],
       "priority": 2,
-      "predecessor": [
-        "J1"
-      ]
+      "colour_critical": "green",
+      "predecessor": ["J1"]
     },
     {
       "id": "J6",
@@ -106,120 +114,126 @@
       "duration": 15,
       "earliest": "09:00",
       "deadline": "10:00",
-      "tool": null,
-      "qualification": "放行复核",
+      "teams_required": 1,
+      "qualifications": ["放行复核"],
+      "tools": ["E1"],
       "priority": 3,
-      "predecessor": [
-        "J2"
-      ]
+      "colour_critical": "orange",
+      "predecessor": ["J2"]
     }
   ],
   "constraints": [
     {
       "id": "C1",
-      "type": "resource_exclusive",
-      "target": "E1",
-      "description": "E1 是唯一工具，同一时刻只能服务一个任务，不得重叠"
+      "type": "tool_exclusive",
+      "description": "工具互斥：每个工具同一时刻最多服务一个任务；任务声明 2 个工具时，两个工具在整个任务期间同时被占用"
     },
     {
       "id": "C2",
-      "type": "qualification_required",
-      "description": "深度检查与放行复核只能由 T1 执行，常规检查只能由 T2 执行；任务的 qualification 必须落在对应班组与工具的 qualification 清单内"
+      "type": "team_exclusive",
+      "description": "机组互斥：每个机组同一时刻最多执行一个任务；任务需 2 个机组时，两个机组在整个任务期间同时被占用"
     },
     {
       "id": "C3",
-      "type": "precedence",
-      "description": "工序前置：J5 必须在 J1 完成后开始，J6 必须在 J2 完成后开始"
+      "type": "team_qualification",
+      "description": "机组资质：任务的 teams_required 必须等于 qualifications 的项数；每项 qualification 分配给一个不同的机组，且该机组的 qualification 清单必须包含它（一个机组不能同时顶两项资质）"
     },
     {
       "id": "C4",
-      "type": "mandatory_check",
-      "target": "J6",
-      "description": "J6 适航放行复核为必需检查，任何策略都不得跳过，紧急任务也不例外"
+      "type": "tool_capability",
+      "description": "工具能力：任务只能使用自己 tools 列表里声明的工具；每个被声明的工具，其 capabilities 必须与任务的 qualifications 至少有一项交集（工具确实干得了这活）"
     },
     {
       "id": "C5",
+      "type": "precedence",
+      "description": "工序前置：J5 必须在 J1 完成后才能开始；J6 必须在 J2 完成后才能开始"
+    },
+    {
+      "id": "C6",
+      "type": "mandatory_check",
+      "target": "J6",
+      "description": "J6 适航放行复核为必需检查，任何策略都不得跳过，紧急任务插入、工具失效后也不例外"
+    },
+    {
+      "id": "C7",
+      "type": "time_window",
+      "description": "时间窗：任务开始时间不得早于 earliest；完成时间晚于 deadline 的部分计入总延误"
+    },
+    {
+      "id": "C8",
+      "type": "multi_resource_sync",
+      "description": "多资源同步：需 2 个机组或 2 个工具的任务，必须等所有所需机组和工具同时空闲才能开始，且全部资源一起占用到任务结束，中途不得只释放其中一部分"
+    },
+    {
+      "id": "C9",
       "type": "edf_order",
-      "description": "排队顺序按 deadline 从早到晚（EDF，最早截止优先）；EDF 只决定顺序，合法性另查 C1-C4"
+      "description": "排队顺序按 deadline 从早到晚（EDF），deadline 相同按 priority 小者在前；EDF 只决定顺序，合法性另查 C1-C8"
+    },
+    {
+      "id": "C10",
+      "type": "interruption_resume",
+      "description": "中断续做：工具失效期间正在使用该工具的任务立即中断，该任务占用的机组随任务一起等待；工具恢复后从中断点续做剩余工时，不重新执行"
     }
   ],
-  "metrics": [
-    "总延误",
-    "按期完成数",
-    "计划修改次数",
-    "恢复时间"
-  ],
-  "scheduling_rule": {
-    "order": "EDF：按 deadline 从早到晚",
-    "tie_break": "deadline 相同时按任务 id 升序（A 的 C5 只写了前半句，这里补全）",
-    "priority": "priority 字段仅用于展示，不参与排序；排序只看 deadline",
-    "legality": "EDF 只决定排队顺序，合法性另查 C1-C4；超期不判违规，只计入总延误",
-    "tool_null": "tool=null 的任务不做工具互斥/工具资质检查，只做班组资质与班组互斥检查"
-  },
-  "baseline_plan_source": "results.json / baseline_plan（由 compute_once.py 离线算一次写死）",
-  "weights": {
-    "按期完成数": 0.3,
-    "总延误": 0.25,
-    "计划修改次数": 0.25,
-    "恢复时间": 0.2
-  },
-  "weights_source": "教学设定；已查证无对应文献权重，详见 基础展示版_需求卡.html 第 03 块",
-  "revision_log": [
+  "event_pool": [
     {
-      "编号": "R1",
-      "字段": "slot_min",
-      "原值": 10,
-      "新值": 5,
-      "理由": "J3/J6/J7 工时 15 min，不是 10 的倍数；10 min 格会让任务结束落在半格、后续无法对齐。5 min 格可整除全部工时(30/20/15/10/20/15/15)，且所有时刻(08:00/08:30/08:40/08:50/09:00/09:10/09:20/09:40/10:00)都是 5 的倍数，完全兼容。",
-      "性质": "时间粒度修正，不动任何任务或事件"
+      "type": "insert_task",
+      "enabled": true,
+      "description": "紧急任务插入：新增一个带完整字段的任务（teams_required/qualifications/tools 与基础任务同结构）",
+      "options": {
+        "at_min": [30, 40, 50, 60, 70, 80],
+        "duration": [15, 20, 30],
+        "qualification": ["常规检查", "深度检查"],
+        "plane": ["PL1", "PL2", "PL3", "PL4"],
+        "deadline_gap": [20, 30, 40],
+        "priority": [1, 2]
+      }
     },
     {
-      "编号": "R2-J5",
-      "字段": "tasks[J5].tool",
-      "原值": "E1",
-      "新值": null,
-      "理由": "J5「深度结构复检」是复检/放行复核类作业，不占唯一检修工位 E1。原数据 6 个任务全部要 E1 会造成两个问题：① C2 班组资质约束被 C1 单一瓶颈完全覆盖，形同虚设；② 任何扰动都会连锁推倒全部后续任务，三种策略无法区分。改后 C2 真正生效，局部调整才有「局部」可言。",
-      "性质": "业务数据修订（复检/复核不占工位）"
+      "type": "tool_failure",
+      "enabled": true,
+      "description": "工具临时失效：指定工具停用一段时间，期间占用它的任务按 C10 中断续做",
+      "options": {
+        "at_min": [40, 50, 60, 70, 80],
+        "tool": ["E1"],
+        "minutes": [10, 20, 30]
+      }
     },
     {
-      "编号": "R2-J6",
-      "字段": "tasks[J6].tool",
-      "原值": "E1",
-      "新值": null,
-      "理由": "J6「适航放行复核」是复检/放行复核类作业，不占唯一检修工位 E1。原数据 6 个任务全部要 E1 会造成两个问题：① C2 班组资质约束被 C1 单一瓶颈完全覆盖，形同虚设；② 任何扰动都会连锁推倒全部后续任务，三种策略无法区分。改后 C2 真正生效，局部调整才有「局部」可言。",
-      "性质": "业务数据修订（复检/复核不占工位）"
+      "type": "team_absence",
+      "enabled": false,
+      "description": "机组缺席：本月不启用，仅保留定义",
+      "options": {
+        "at_min": [40, 60, 80],
+        "team": ["T1", "T2", "T3"],
+        "minutes": [20, 30]
+      }
     },
     {
-      "编号": "R3",
-      "字段": "新增 fixed_mode / fixed_mode_note；随机资产移出主目录",
-      "原值": "(无)",
-      "新值": true,
-      "理由": "本版要求「没有随机数完全固定」。改用正面表述 fixed_mode=true，并把随机种子、扰动池、生成脚本整体归档，主目录不留任何随机资产。",
-      "性质": "口径声明 + 资产归档，不动 A 的资产"
+      "type": "duration_extension",
+      "enabled": false,
+      "description": "任务工时延长：本月不启用，仅保留定义",
+      "options": {
+        "task": ["J1", "J2", "J3", "J4", "J5", "J6"],
+        "extra": [10, 20]
+      }
     },
     {
-      "编号": "R4",
-      "字段": "新增 scheduling_rule",
-      "原值": "(无)",
-      "新值": "见字段",
-      "理由": "A 的 C5 没写并列怎么办，且 priority 与 EDF 无关联容易误导。补齐口径，B 与 C 照此执行，不需要猜。",
-      "性质": "口径补全，不改任务参数"
-    },
-    {
-      "编号": "R6",
-      "字段": "删除随机种子字段与扰动池；随机数生成脚本移出主目录",
-      "原值": "根目录带随机种子 20261118、5 条扰动池、随机数生成脚本",
-      "新值": "主目录 0 处随机资产；原样归档到 archive/随机版资产/",
-      "理由": "用户确认基础展示版要「主目录一个随机种子都搜不到」。A 的原始文件完整备份在归档区，后续随机版可直接取回，不丢资产。",
-      "性质": "资产归档，不改任何任务或事件参数"
-    },
-    {
-      "编号": "R7",
-      "字段": "note（原文件第 7 行）",
-      "原值": "基础场景 J1-J6 固定不随机；随机的只有扰动事件。",
-      "新值": "全部任务与全部扰动事件都固定写死，不存在任何随机抽样。",
-      "理由": "原文是 PRD v0.2 随机版口径，与「没有随机数完全固定」直接冲突。上一轮最小修订漏改，本轮修正。",
-      "性质": "口径修正，不动数据"
+      "type": "deadline_advance",
+      "enabled": false,
+      "description": "截止时间提前：本月不启用，仅保留定义",
+      "options": {
+        "task": ["J1", "J2", "J3", "J4", "J5", "J6"],
+        "advance": [10, 20]
+      }
     }
-  ]
+  ],
+  "metrics": ["总延误", "按期完成数", "计划修改次数", "恢复时间"],
+  "colour_critical_legend": {
+    "red": "紧急：slack <= 10 分钟，或优先级为 1",
+    "orange": "较急：slack <= 30 分钟，或适航必检任务",
+    "yellow": "一般：slack <= 45 分钟",
+    "green": "宽松：slack > 45 分钟",
+    "note": "slack = deadline - earliest - duration（分钟）。该字段只做可视化标注，不参与排程与校验规则"
+  }
 }
