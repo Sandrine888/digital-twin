@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: digital-twin-scheduler
+    runtime: python
+    plan: free
+    rootDir: scheduler-site
+    buildCommand: python -m compileall -q .
+    startCommand: python app.py --host 0.0.0.0 --port $PORT

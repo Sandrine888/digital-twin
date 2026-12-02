@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>调度演示 · 基础 / 进阶</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-nav">
+    <nav aria-label="演示模式"><button id="basic-tab" class="active" aria-pressed="true">基础</button><button id="advanced-tab" aria-pressed="false">进阶</button></nav>
+    <span>Mini MRO · 调度演示</span>
+  </header>
+  <main>
+    <section id="basic-view" aria-label="基础演示"><iframe id="basic-frame" src="/basic" title="基础展示演示页面"></iframe></section>
+    <section id="advanced-view" class="wrap" aria-label="进阶演示" hidden>
+      <form id="seed-form" class="toolbar">
+        <label for="seed">随机种子</label><input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" required value="20261118">
+        <button type="submit" data-compute>回放</button><button type="button" id="next" data-compute>下一组 · seed + 1</button>
+        <button type="button" id="batch" data-compute>三轮对照 · 步长 7</button><button type="button" id="export-log">导出运行记录</button>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite">正在载入随机场景…</p>
+      <div id="error" class="error" role="alert" hidden></div>
+      <div class="board" id="advanced-board" aria-busy="true">
+        <div class="cols">
+          <aside><h2>事件</h2><div id="events" class="btns"></div><button class="reset" id="reset">恢复初始状态</button><p class="small">两个事件独立演示，每次从同一初始计划计算。</p></aside>
+          <div class="col-right"><h2>初始甘特图（EDF）<span id="baseline-end" class="hd-sub"></span></h2><div id="baseline-chart"></div><div id="result" hidden></div><button class="detail-btn" id="detail-toggle" aria-expanded="false" aria-controls="detail" hidden>展示详情 <span>▾</span></button></div>
+        </div>
+      </div>
+      <div id="detail" hidden></div>
+      <section id="batch-result" class="sect" hidden></section>
+      <p class="small source-note" id="source-note"></p>
+      <p class="small">权重、扣分系数及推荐门槛均为教学设定。此演示不代表真实航空维修放行建议。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "seed": 20261118,
+  "drawn_events": [
+    {
+      "at": "08:30",
+      "type": "insert_task",
+      "task": {
+        "id": "J7",
+        "plane": "PL4",
+        "name": "紧急插入任务",
+        "duration": 15,
+        "earliest": "08:30",
+        "deadline": "08:50",
+        "teams_required": 1,
+        "qualifications": [
+          "常规检查"
+        ],
+        "tools": [
+          "E1"
+        ],
+        "colour_critical": "red",
+        "priority": 2,
+        "predecessor": []
+      }
+    },
+    {
+      "at": "09:10",
+      "type": "tool_failure",
+      "tool": "E1",
+      "minutes": 30
+    }
+  ],
+  "note": "本轮抽中的 2 个事件；三个策略必须共用这一份 round.json"
+}

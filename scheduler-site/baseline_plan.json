@@ -1,0 +1,203 @@
+{
+  "scenario_hash": "4c55201d78859fcf5ff391b619c7ae02c59fc977fb978221c16a4e5ce842aa53",
+  "source": "A 多资源 v0.3；EDF deadline / priority / id；计算步长 5 min",
+  "plan": [
+    {
+      "id": "J1",
+      "plane": "PL1",
+      "name": "深度结构检查",
+      "duration": 30,
+      "earliest": "08:00",
+      "deadline": "09:00",
+      "teams_required": 1,
+      "qualifications": [
+        "深度检查"
+      ],
+      "tools": [
+        "E1"
+      ],
+      "priority": 1,
+      "colour_critical": "red",
+      "predecessor": [],
+      "earliest_min": 0,
+      "deadline_min": 60,
+      "start": 0,
+      "end": 30,
+      "teams": [
+        "T1"
+      ],
+      "segments": [
+        {
+          "start": 0,
+          "end": 30
+        }
+      ],
+      "pauses": []
+    },
+    {
+      "id": "J2",
+      "plane": "PL2",
+      "name": "常规外观检查",
+      "duration": 20,
+      "earliest": "08:40",
+      "deadline": "09:20",
+      "teams_required": 1,
+      "qualifications": [
+        "常规检查"
+      ],
+      "tools": [
+        "E1"
+      ],
+      "priority": 2,
+      "colour_critical": "orange",
+      "predecessor": [],
+      "earliest_min": 40,
+      "deadline_min": 80,
+      "start": 40,
+      "end": 60,
+      "teams": [
+        "T2"
+      ],
+      "segments": [
+        {
+          "start": 40,
+          "end": 60
+        }
+      ],
+      "pauses": []
+    },
+    {
+      "id": "J3",
+      "plane": "PL3",
+      "name": "发动机性能检测",
+      "duration": 25,
+      "earliest": "08:40",
+      "deadline": "09:40",
+      "teams_required": 1,
+      "qualifications": [
+        "发动机检测"
+      ],
+      "tools": [
+        "E2"
+      ],
+      "priority": 3,
+      "colour_critical": "yellow",
+      "predecessor": [],
+      "earliest_min": 40,
+      "deadline_min": 100,
+      "start": 40,
+      "end": 65,
+      "teams": [
+        "T3"
+      ],
+      "segments": [
+        {
+          "start": 40,
+          "end": 65
+        }
+      ],
+      "pauses": []
+    },
+    {
+      "id": "J4",
+      "plane": "PL4",
+      "name": "常规例行绕机检查",
+      "duration": 10,
+      "earliest": "09:00",
+      "deadline": "10:00",
+      "teams_required": 1,
+      "qualifications": [
+        "常规检查"
+      ],
+      "tools": [],
+      "priority": 4,
+      "colour_critical": "green",
+      "predecessor": [],
+      "earliest_min": 60,
+      "deadline_min": 120,
+      "start": 60,
+      "end": 70,
+      "teams": [
+        "T2"
+      ],
+      "segments": [
+        {
+          "start": 60,
+          "end": 70
+        }
+      ],
+      "pauses": []
+    },
+    {
+      "id": "J5",
+      "plane": "PL1",
+      "name": "结构复检与液压联合检修",
+      "duration": 30,
+      "earliest": "08:40",
+      "deadline": "10:00",
+      "teams_required": 2,
+      "qualifications": [
+        "深度检查",
+        "液压检修"
+      ],
+      "tools": [
+        "E1",
+        "E2"
+      ],
+      "priority": 2,
+      "colour_critical": "green",
+      "predecessor": [
+        "J1"
+      ],
+      "earliest_min": 40,
+      "deadline_min": 120,
+      "start": 65,
+      "end": 95,
+      "teams": [
+        "T1",
+        "T3"
+      ],
+      "segments": [
+        {
+          "start": 65,
+          "end": 95
+        }
+      ],
+      "pauses": []
+    },
+    {
+      "id": "J6",
+      "plane": "PL2",
+      "name": "适航放行复核",
+      "duration": 15,
+      "earliest": "09:00",
+      "deadline": "10:00",
+      "teams_required": 1,
+      "qualifications": [
+        "放行复核"
+      ],
+      "tools": [
+        "E1"
+      ],
+      "priority": 3,
+      "colour_critical": "orange",
+      "predecessor": [
+        "J2"
+      ],
+      "earliest_min": 60,
+      "deadline_min": 120,
+      "start": 95,
+      "end": 110,
+      "teams": [
+        "T1"
+      ],
+      "segments": [
+        {
+          "start": 95,
+          "end": 110
+        }
+      ],
+      "pauses": []
+    }
+  ]
+}
